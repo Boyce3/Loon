@@ -1,0 +1,88 @@
+#!name = 丰巢
+#!desc = 移除广告
+#!author = Boyce3
+#!date = 2026-12-10
+#!icon = https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/FC.png
+#!loon_version = 3.5.1(978)
+
+[Rule]
+DOMAIN,dsp.fcbox.com,REJECT
+DOMAIN,rtm.fcbox.com,REJECT
+DOMAIN,ad.fcbox.com,REJECT
+DOMAIN,sofire.baidu.com,REJECT
+DOMAIN,log.zijieapi.com,REJECT
+DOMAIN,dg.k.jd.com,REJECT
+DOMAIN,dgstatic.jd.com,REJECT
+DOMAIN,userlink.alicdn.com,REJECT
+
+[Rewrite]
+# 首页
+# 首页顶部图标区
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/jinGang(?:First|Second)/ then response.json.jq(`.data = null`)
+# 等级福利条
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/guideMemberRenewalModule/ then response.json.jq(`.data = null`)
+# 顶部横幅图
+request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/topImg/i then reject_dict(200)
+# 顶部「推荐/会员日」tab
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/homeTabList/ then response.json.jq(`.data = null`)
+# 生活服务聚合块
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/modulesAggregated/ then response.json.jq(`.data = null`)
+# 底部「0元领会员」按钮
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/getUserClientPageInfo/ then response.json.jq(`.data.homePageConfig |= (fromjson | .bottomNavigation.showMiddleTab = false | .bottomNavigation.tabText = "" | .bottomNavigation.link = "" | .bottomNavigation.tabUrl = "" | .bottomNavigation.checkedTabUrl = "" | tojson)`)
+# 批量配置：首页图标排 + 个人中心营销位
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/batchQueryClientPageConfigs/ then response.json.jq(`.data |= (del(.type27, .type29, .type30) | if has("type28") then .type28.homePageConfig |= (fromjson | .functionList |= map(select(.iconName != "分享有礼")) | tojson) else . end | if has("type6") then .type6.homePageConfig |= (fromjson | .sendIcons = [] | tojson) else . end)`)
+# 搜索框与查价返现
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/homeItemCompareModule/ then response.json.jq(`.data = null`)
+response if ${url} ~= /^https:\/\/edms\.fcbox\.com\/wxgw\/ics\/icsWeb\/search\/searchGuideWord/ then response.json.jq(`.data.guideWords = []`)
+# 取件卡营销条
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/homePickUpCardMarketingAggregated/ then response.json.jq(`.data = null`)
+# 请填写收件信息下方的附近机柜卡片
+request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/cabinet\/base\/getCabinetAdvanceList/i then reject_dict(200)
+
+# 我的页面
+# 丰巢会员开通卡
+request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/member\/api\/v2\/personal\/center\/membershipCard/i then reject_dict(200)
+# 卡包/优惠券/立减金数字
+request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/base\/personalCenter\/getPersonData/i then reject_dict(200)
+# 优惠券列表
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/coupon\/v2\/queryCouponByUserIdForCenterPage/ then response.json.jq(`.data = []`)
+# 成长等级
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/ugc\/api\/growth\/center\/userTierInfo/ then response.json.jq(`.data = null`)
+# 满意度评价条
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/acs\/cemUserEvaluate\/getTriggerInfo/ then response.json.jq(`.data = []`)
+
+# 订单页
+# 取件 tab 会员横幅
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/post\/suggestion\/query/ then response.json.jq(`.data.top = null`)
+# 物品寄存 tab 升级引导
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/storage\/user\/tier\/query/ then response.json.jq(`.data.orderListGuide = null`)
+# 家政 tab 升级折扣
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/vs-icleaner-server-web\/app\/user\/getMemberInfo/ then response.json.jq(`.data = null`)
+# 洗护 tab 升级折扣
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/base\/facade\/invoke\/selectConsumerRecharge/ then response.json.jq(`.data.userTierInfo = null`)
+
+# 洗衣洗鞋页
+# 顶部轮播、大家都在洗、工厂视频封面
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/clothingcare\/h5\/home\/page\/common\/getHomePage/ then response.json.jq(`.data.topImgList = [] | .data.packageAreaItems = [] | .data.aboutUs.newWashCenterImgUrlsConfig.washCenterDetail = [] | .data |= walk(if type == "string" and contains("/activity/") then . + "?loon=1" else . end)`)
+# 蓝色秒杀广告块
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/clothingcare\/h5\/discount\/activity\/querySecSkillActV2/ then response.json.jq(`.data.themeList = []`)
+
+# 全局广告服务
+response if ${url} ~= /^https:\/\/dsp\.fcbox\.com\// then response.body.mock("json", `{"code":"370100000","msg":"操作成功","data":null,"extendsMap":{"fcDspFlag":"false","interstitialErrSwitch":"false"},"extendsData":null}`, 200)
+response if ${url} ~= /^https:\/\/(?:rtm\.fcbox\.com\/|consumer\.fcbox\.com\/rtm\/)/ then response.body.mock("json", `{"success":false,"code":"410000414","msg":"用户关闭推荐","count":0,"data":null}`, 200)
+request if ${url} ~= /^https:\/\/ad\.fcbox\.com\// then reject(200)
+# 第三方广告 SDK
+request if ${url} ~= /^https:\/\/(?:sofire\.baidu\.com|log\.zijieapi\.com|dg\.k\.jd\.com|dgstatic\.jd\.com|userlink\.alicdn\.com)\// then reject(200)
+# 附近柜机配置（备用）
+request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/nearbyCabinet\/getConfigByCabinetCodes/i then reject_dict(200)
+
+# 营销弹窗
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/bottomFloatingLayer/ then response.body.mock("json", `{"success":true,"code":"0","msg":null,"data":null}`, 200)
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/clientPopup\/v2\/queryPopupWithPriority/ then response.body.mock("json", `{"success":true,"code":"0","msg":null,"data":{"category":5,"style":13,"popupData":null}}`, 200)
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/guidePopup\// then response.body.mock("json", `{"success":true,"code":"0","msg":null,"data":null}`, 200)
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/marketingEntrance\// then response.body.mock("json", `{"success":true,"code":"0","msg":"操作成功","data":null}`, 200)
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/clothingcare\/h5\/popup\/activity/ then response.body.mock("json", `{"success":true,"code":"0","msg":"操作成功","data":null}`, 200)
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/ugc\/user\/tier\/popUp\/query/ then response.body.mock("json", `{"success":true,"code":0,"msg":"操作成功","data":{"isPop":false,"picUrl":null,"currentLevel":null}}`, 200)
+
+[Mitm]
+hostname = consumer.fcbox.com, edms.fcbox.com, dsp.fcbox.com, rtm.fcbox.com, ad.fcbox.com, consumerapp-1251779293.file.myqcloud.com, sofire.baidu.com, log.zijieapi.com, dg.k.jd.com, dgstatic.jd.com, userlink.alicdn.com

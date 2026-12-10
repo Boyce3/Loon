@@ -1,0 +1,105 @@
+#!name=京东
+#!desc=移除广告
+#!author=Hey-sayiwanna
+#!icon=https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/JD.png
+#!tag=Loon去广告
+#!date=2026-12-08
+#!version=18.12
+
+# 5 个开关按钮
+[Argument]
+keep_tejia=switch,true,tag=首页顶栏 保留 [特价]
+keep_new=switch,false,tag=首页顶栏 保留 [新品]
+keep_plus=switch,false,tag=我的页面 保留 [PLUS会员横幅]
+keep_behavior=switch,false,tag=我的页面 保留 [足迹]
+keep_wallet=switch,false,tag=我的页面 保留 [钱包]
+
+[Rule]
+AND,((DOMAIN,api.m.jd.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,beta-api.m.jd.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jd.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jddj.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,360buyimg.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,360buy.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,3.cn,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jdcloud.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+DOMAIN,dns.jd.com,REJECT-NO-DROP
+DOMAIN,httpdns.jdcloud.com,REJECT-NO-DROP
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.224.222.208/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.21/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.25/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.70/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
+URL-REGEX,"^https?:\/\/dns\.jd\.com\/",REJECT-NO-DROP
+DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jzt.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,img-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,c-nfa.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,cm.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.3.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,dsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,janapi.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jd.com,DIRECT
+DOMAIN-SUFFIX,jddj.com,DIRECT
+DOMAIN-SUFFIX,360buyimg.com,DIRECT
+DOMAIN-SUFFIX,360buy.com,DIRECT
+DOMAIN-SUFFIX,3.cn,DIRECT
+DOMAIN-SUFFIX,jdpay.com,DIRECT
+DOMAIN-SUFFIX,300hu.com,DIRECT
+DOMAIN-SUFFIX,healthjd.com,DIRECT
+DOMAIN-SUFFIX,jkcsjd.com,DIRECT
+DOMAIN-SUFFIX,jingxi.com,DIRECT
+DOMAIN,zt-pull-ai.jdcloud.com,REJECT
+DOMAIN,jdpull-las.jd.com,REJECT
+# 商品页「直播讲解」浮窗源头之一：直播详情接口（放 Rule 段才会真正拦截；之前错放在 Rewrite 段无效）
+^https?://api\.m\.jd\.com/client\.action\?(?:[^#]*&)?functionId=live(?:Basic|Simple|Video)?Detail\w*(?:&|$) REJECT
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del(["j-e-c","J-E-C","j-e-h","J-E-H","available-dictionary","Available-Dictionary"])
+response if ${url} ~= /^https?:\/\/sh\.jd\.com\/j\//i then response.body.mock("text", "{\"code\":\"0\",\"state\":\"1\"}", 200)
+response if ${url} ~= /^https?:\/\/ccc-x\.jd\.com\/dsp\//i then response.body.mock("text", "{\"state\":\"1\"}", 200)
+response if ${url} ~= /^https?:\/\/(?:mars\.jd\.com\/log\/|uranus\.jd\.com\/log\/|saturn\.jd\.com\/log\/|perf(?:-lite)?\.m\.jd\.com\/app_monitor\/|ex\.m\.jd\.com\/exception_monitor\/|cactus\.jd\.com\/behavior_report|h5speed\.m\.jd\.com\/(?:v\d+|event)\/|cltm\.jd\.com\/event\/|anti-sdk-report\.m\.jd\.com\/|dsap\.jd\.com\/api\/v\d+\/websdk\/report|mllog\.jd\.com\/|policy\.jd\.com\/m\/log\/|sgm-w\.jd\.com\/h5|talos-transfer\.jd\.com\/upload)/i then response.body.mock("text", "{\"code\":0,\"c\":\"0\",\"errCode\":\"0\"}", 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cfc_traces(?:&|$)/i then response.body.mock("text", "{\"result\":\"请求成功\",\"resultCode\":\"1\"}", 200)
+response if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/3LdUeBmbQLYm1FK7rnv7E2tLuNLS\//i then response.body.mock("text", "", 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"subCode\":\"0\",\"isShow\":\"0\",\"msg\":\"success\",\"result\":{},\"success\":true}", 200)
+# 白条「点我寻宝」悬浮图标（weGameIcon，路径是 /api而不是 /client.action）
+# 真实结构：success/code/errMsg/data.staticJson(JSON 字符串)。把 staticJson 清空成 {}，App 拿不到图标配置就不显示
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/(?:api|client\.action)\?(?:.*&)?functionId=weGameIcon(?:&|$)/i then response.body.mock("text", "{\"success\":true,\"code\":0,\"errMsg\":\"success\",\"data\":{\"staticJson\":\"{}\",\"frontEndH5Structure\":null},\"extData\":null,\"traceId\":\"\"}", 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cornerCarousel(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"bizCode\":\"0\",\"message\":\"success\",\"data\":{\"cornerInfoList\":[]}}", 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=getBubbleInfo(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"result\":[]}", 200)
+response if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/jdpure\/blank\.png/i then response.body.mock("png", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==", 200, true)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"data\":[],\"list\":[]}", 200)
+response if ${url} ~= /^https?:\/\/color\.jddj\.com\/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"result\":[]}", 200)
+response if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/i then response.body.mock("text", "{}", 200)
+response if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json/i then response.body.mock("text", "{}", 200)
+
+# 商品详情页右上角的画中画视频小窗（querySmallVideoWindow）：返回 result.contents[] 一条竖屏短视频，与直播 liveInfo 不是一回事
+# 回空 contents，App 拿不到视频就不渲染小窗；该接口只用于商品详情页悬浮视频推荐，不影响其他功能
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=querySmallVideoWindow(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"success\":true,\"busiCode\":\"0\",\"message\":\"成功\",\"result\":{\"contents\":[]}}", 200)
+
+# 商品页「直播讲解」浮窗：实测源头是 asyncWare 的 liveInfo（结构是扁平的 title="直播中"，不是旧规则判断的 newfloatMsg.text=="直播讲解"）
+# 只要 liveInfo 存在就整段删掉，不看文案，避免结构变化后漏掉
+^https://api\.m\.jd\.com/client\.action\?(?:[^#]*&)?functionId=asyncWare(?:&|$) response-body-json-jq 'if (.mergePatches | type) == "array" then .mergePatches |= map(if (.data.liveInfo? != null) then del(.data.liveInfo) else . end) else . end'
+
+[Host]
+*.jddebug.com = 0.0.0.0
+
+[Script]
+# 核心 JSON 净化：5 个开关以 Loon 对象参数传给随附的 v18 脚本
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?(?:\?|$)/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/jd.js",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Core", timeout=8, requires_body=true
+
+# 京东钱包页：去右下角「抽800元」发票抽奖悬浮红包（响应是明文，脚本按内容识别 SUSPENSION_ICON_V3）
+response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/MyWalletS\//i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/jd.js",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Wallet", timeout=8, requires_body=true
+
+# 白条频道页：去「至高可得 24期免息」横幅 +「借款享14天免息」专属补贴（脚本按 goodGiftAreaVo 结构识别）
+response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/legogw\/newh5\/m\/getBtForH5\?/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/jd.js",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Baitiao", timeout=8, requires_body=true
+
+# H5 活动页：秒送「购物」页藏顶部两排图标；新品页只留商品流
+response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\//i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/jd.js",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-H5", timeout=8, requires_body=true
+
+[MITM]
+hostname = api.m.jd.com, beta-api.m.jd.com, api-ai.jd.com, color.jddj.com, ms.jr.jd.com, pro.m.jd.com, h5static.m.jd.com, storage.jd.com, storage.360buyimg.com, mars.jd.com, sh.jd.com, ccc-x.jd.com, uranus.jd.com, saturn.jd.com, perf.m.jd.com, perf-lite.m.jd.com, ex.m.jd.com, cactus.jd.com, h5speed.m.jd.com, cltm.jd.com, anti-sdk-report.m.jd.com, dsap.jd.com, mllog.jd.com, policy.jd.com, sgm-w.jd.com, talos-transfer.jd.com

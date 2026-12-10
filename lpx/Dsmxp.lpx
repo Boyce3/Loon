@@ -1,0 +1,44 @@
+#!name = 德施曼智能锁
+#!desc = 移除广告
+#!author = Boyce3
+#!tag = 去广告
+#!loon_version = 3.2.1(745)
+#!icon = https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/Dsmxp.png
+#!date = 2026-12-10
+
+[Script]
+# 首页配置：横幅轮播 / 云录像推广位 / 产品广告 / 换新入口
+http-response ^https?://nyuwa\.dsmxp\.com/nyuwa/deviceV2/lock/detailAndConfigV3 script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-首页配置, enabled=true
+
+# 广告位：年底换新锁等横幅
+http-response ^https?://vueh5\.dsmxp\.com/nyuwa_api/nyuwa/advertise/get script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-广告位, enabled=true
+
+# 社区/发现页横幅
+http-response ^https?://vueh5\.dsmxp\.com/community_api/community/app/banner/list script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-发现页横幅, enabled=true
+
+# 首页弹窗广告
+http-response ^https?://nyuwa\.dsmxp\.com/nyuwa/homePagePopUp/get script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-首页弹窗, enabled=true
+
+# 全局广告总开关
+http-response ^https?://nyuwa\.dsmxp\.com/nyuwa/app/config/adConfigV2 script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-广告总开关, enabled=true
+
+# 商城商品列表（热门爆款/摄像头）
+http-response ^https?://vueh5\.dsmxp\.com/nyuwa_api/nyuwa/mall/item/query script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-商城商品, enabled=true
+
+# 商城页面 HTML（CSS注入兜底）
+http-response ^https?://vueh5\.dsmxp\.com/mall/home script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-商城页, enabled=true
+
+# 我的页面 HTML（卡片隐藏）
+http-response ^https?://vueh5\.dsmxp\.com/mine/index script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-我的页, enabled=true
+
+# 首页AI悬浮入口：灰度开关关闭
+http-response ^https?://nyuwa\.dsmxp\.com/nyuwa/ai/grey/check script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-首页AI, enabled=true
+
+# H5样式表：追加隐藏规则（横幅/客服/增值服务等）
+http-response ^https?://cdncos\.dsmxp\.com/h5/.*\.css script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-H5样式隐藏, enabled=true
+
+# 发现页帖子和话题：全部清空
+http-response ^https?://vueh5\.dsmxp\.com/community_api/community/app/(feed/list|topic/hot|topic/list) script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/dsmxp.js, requires-body=true, timeout=10, tag=德施曼-发现页帖子, enabled=true
+
+[MITM]
+hostname = nyuwa.dsmxp.com, vueh5.dsmxp.com, cdncos.dsmxp.com
