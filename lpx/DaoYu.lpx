@@ -1,0 +1,47 @@
+#!name = 叨鱼
+#!desc = 移除广告
+#!author = Boyce3
+#!loon_version = 3.5.1(978)
+#!icon = https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/DY.png
+#!date = 2026-12-10
+
+[Argument]
+tab_treasure = switch,true,tag=百宝箱
+tab_mall = switch,false,tag=趣商城
+tab_circle = switch,false,tag=圈子
+tab_mine = switch,true,tag=我的
+splash_image = input,"",tag=开屏图片链接,desc=填写图片直链则替换开屏并去掉点击；留空则用App自带开屏
+
+[Rule]
+# 广告归因 SDK / 广告联盟
+DOMAIN-SUFFIX,adi.u.sdo.com,REJECT
+DOMAIN-SUFFIX,m-adnet.dutils.com,REJECT
+DOMAIN-SUFFIX,m-adnet.hiahiabc.com,REJECT
+
+# 可选（默认关闭）
+# DOMAIN-SUFFIX,dutils.com,REJECT
+# DOMAIN-SUFFIX,yksdks.com,REJECT
+# DOMAIN-SUFFIX,reportsk.web.sdo.com,REJECT
+
+[Rewrite]
+# 开屏：填图则替换（无点击），留空走 App 自带品牌开屏
+response if ${splash_image} ~= /^https?:\/\//i && ${url} ~= /^https:\/\/daoyu\.sdo\.com\/api\/userCommon\/getAppStartAd/ then response.body.mock("json", "{\"return_code\":0,\"error_type\":0,\"return_message\":\"success\",\"data\":{\"ad_trace_id\":\"\",\"begin_time\":\"\",\"cookieExpireTime\":31536000,\"end_time\":\"\",\"pic_l\":\"${splash_image}\",\"pic_m\":\"${splash_image}\",\"pic_match\":\"${splash_image}\",\"pic_s\":\"${splash_image}\",\"pic_xs\":\"${splash_image}\",\"title\":\"\",\"url\":\"\",\"url_open_type\":0,\"USERSESSID\":\"\"}}", 200)
+response if ${splash_image} == "" && ${url} ~= /^https:\/\/daoyu\.sdo\.com\/api\/userCommon\/getAppStartAd/ then response.body.mock("json", `{"return_code":-1,"error_type":1,"return_message":"fail","data":{}}`, 200)
+
+# 信息流首条广告
+response if ${url} ~= /^https:\/\/daoyu\.sdo\.com\/api\/userCircle\/queryCircleFirstAd2/ then response.body.mock("json", `{"return_code":0,"error_type":0,"return_message":"success","data":{}}`, 200)
+
+# 叨鱼播报
+response if ${url} ~= /^https:\/\/daoyu\.sdo\.com\/api\/userCommon\/queryPromotionGold/ then response.body.mock("json", `{"return_code":0,"error_type":0,"return_message":"success","data":{"promotion_list":[]}}`, 200)
+
+# 商城 Banner
+response if ${url} ~= /^https:\/\/sqmallservice\.u\.sdo\.com\/api\/cs\/banners/ then response.body.mock("json", `{"resultCode":0,"businessCode":0,"resultMsg":"SUCCESS","data":[],"api_return_log":""}`, 200)
+
+# ADI SDK
+response if ${url} ~= /^https:\/\/adi\.u\.sdo\.com\/adi\/client\/init/ then response.body.mock("json", `{"resultCode":0,"resultMsg":"SUCCESS","data":{"traceId":"","adInfo":{"shortRelationshipId":-2,"relationshipId":-2}}}`, 200)
+
+# 底部导航开关
+response if ${url} ~= /^https:\/\/daoyu\.sdo\.com\/api\/userCommon\/queryAppConfigByType/ then response.json.jq("(.data.data_list[] | select(.key == \"bottom_tab_config_ios\") | .value) |= (fromjson | .config |= map(if .tab_name == \"treasure\" then .enable = ${tab_treasure} elif .tab_name == \"mall\" then .enable = ${tab_mall} elif .tab_name == \"circle\" then .enable = ${tab_circle} elif .tab_name == \"mine\" then .enable = ${tab_mine} else . end) | tojson)")
+
+[MitM]
+hostname = daoyu.sdo.com, sqmallservice.u.sdo.com, adi.u.sdo.com

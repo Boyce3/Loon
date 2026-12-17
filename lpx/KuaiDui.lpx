@@ -1,0 +1,38 @@
+#!name = 快对作业
+#!desc = 移除广告
+#!author = Boyce3
+#!tag = 去广告
+#!loon_version = 3.2.1(745)
+#!icon = https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/KuaiDuiZuoYe.png
+#!date = 2026-12-10
+
+[Rule]
+DOMAIN-SUFFIX,adx.zuoyebang.com,REJECT
+DOMAIN-SUFFIX,p66-ad.adkwai.com,REJECT
+DOMAIN-SUFFIX,p4-lm.adukwai.com,REJECT
+DOMAIN-SUFFIX,gdfp.gifshow.com,REJECT
+DOMAIN-SUFFIX,open.e.kuaishou.com,REJECT
+DOMAIN-SUFFIX,api-access.pangolin-sdk-toutiao.com,REJECT
+DOMAIN-SUFFIX,api-access.pangolin-sdk-toutiao1.com,REJECT
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
+DOMAIN-SUFFIX,is.snssdk.com,REJECT
+DOMAIN-SUFFIX,toblog.ctobsnssdk.com,REJECT
+DOMAIN-SUFFIX,mobads.baidu.com,REJECT
+DOMAIN-SUFFIX,mobads-logs.baidu.com,REJECT
+DOMAIN-SUFFIX,sdk.e.qq.com,REJECT
+DOMAIN-SUFFIX,tdid.m.qq.com,REJECT
+DOMAIN-SUFFIX,im-x.jd.com,REJECT
+
+[Rewrite]
+^https:\/\/www\.kuaiduizuoye\.com\/init\/ad\/ reject-dict
+^https:\/\/www\.kuaiduizuoye\.com\/activity\/init\/checkappconfig reject-dict
+^https:\/\/apivip\.kuaiduizuoye\.com\/vipols\/app\/salecoupon reject-dict
+^https:\/\/www\.kuaiduizuoye\.com\/kdapi\/conf\/appbanners reject-dict
+^https:\/\/www\.kuaiduizuoye\.com\/kdapi\/conf\/mycard reject-dict
+
+[Script]
+http-response ^https?:\/\/www\.kuaiduizuoye\.com\/codesearch\/init\/pgconfig script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/kd.js,requires-body=true,tag=去VIP入口
+http-response ^https?:\/\/abtest\.zuoyebang\.com\/abengine\/api\/client script-path=https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/kd.js,requires-body=true,tag=关VIP实验
+
+[Mitm]
+hostname = www.kuaiduizuoye.com, abtest.zuoyebang.com, apivip.kuaiduizuoye.com
