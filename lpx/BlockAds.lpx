@@ -1,0 +1,107 @@
+#!name = 自用APP
+#!desc = 移除广告
+#!icon = https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/mm.png
+#!date = 2026-12-21
+
+[Rule]
+DOMAIN-SUFFIX,kelee.one,PROXY
+DOMAIN,rucu6.pages.dev,PROXY
+DOMAIN-SUFFIX,levifree.qzz.io,PROXY
+DOMAIN,magicrule.pages.dev,PROXY
+DOMAIN,office.app.5ddd.com,DIRECT
+DOMAIN-SUFFIX,sentry.io,REJECT
+DOMAIN-KEYWORD,yfanads,REJECT
+DOMAIN,msmp.abchina.com.cn,REJECT
+
+# 12306
+DOMAIN, ad.12306.cn, DIRECT
+# 中国农业银行
+msmp.abchina.com.cn, 
+# 作业精灵
+URL-REGEX,^https?:\/\/thumb\.zyjl\.cn\/static\/image\/app\/ad_,REJECT
+# 字节跳动
+AND, ((DOMAIN-KEYWORD, tnc), (OR, ((DOMAIN-SUFFIX, capcutapi.com), (DOMAIN-SUFFIX, zijieapi.com), (DOMAIN-SUFFIX, isnssdk.com), (DOMAIN-SUFFIX, toutiaoapi.com), (DOMAIN-SUFFIX, bytedance.com), (DOMAIN-SUFFIX, snssdk.com), (DOMAIN-SUFFIX, sgsnssdk.com)))), DIRECT
+AND, ((DOMAIN-KEYWORD, -ad-), (DOMAIN-SUFFIX, byteimg.com)), REJECT
+AND, ((DOMAIN-KEYWORD, ads), (DOMAIN-KEYWORD, -normal.zijieapi.com)), REJECT
+
+[Rewrite]
+# 爱玛出行
+request if ${url} ~= /^https:\/\/app\.aimaiot\.cn\/ps\/advertisement\/online\/position/i then reject_dict(200)
+# 常青藤爸爸
+request if ${url} ~= /^https:\/\/shared\.ivydad\.com\/api\/audios\/ad\/advertise\/getAdPage\?adLogoHeight/i then reject(404)
+# 春风摩托
+request if ${url} ~= /^https:\/\/c\.cfmoto\.com\/cfmotoservermall\/app\/ad$/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/c\.cfmoto\.com\/cfmotoservermall\/app\/popwindow/i then reject_dict(200)
+# DealMoon
+request if ${url} ~= /^https:\/\/api2\.dealmoon\.com\/dm\/deal\/topics\/getsplashscreensnew\//i then reject_dict(200)
+# 粉象生活
+request if ${url} ~= /^https:\/\/api\.fenxianglife\.com\/njia\/index\/popup\/v2/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api\.fenxianglife\.com\/njia\/hint/i then reject_dict(200)
+response if ${url} ~= /^https:\/\/api\.fenxianglife\.com\/njia\/users\/notifySwitchInfo/ then response.json.jq(".data.wxSwitchStatus = 1")
+response if ${url} ~= /^https:\/\/api\.fenxianglife\.com\/njia\/v4\/index/ then response.json.jq("if .data.moduleList? then .data.moduleList |= map(select(.moduleType != \"middle_bar\")) else . end | if .data.moduleList? then .data.moduleList |= map(if .subModuleList? then (.subModuleList |= map(select(.subModuleType != \"top_bar\" and .subModuleType != \"2N_banner\"))) else . end) else . end | if .data.moduleList? then .data.moduleList |= map(select((.moduleType != \"promotion_area\") or ((.subModuleList | length) > 0))) else . end | .data.adResources = null")
+response if ${url} ~= /^https:\/\/api\.fenxianglife\.com\/njia\/users\/myPageInfo/ then response.json.jq(".data.diversionBanners = []")
+# 福田e家
+request if ${url} ~= /^https:\/\/czyl\.foton\.com\.cn\/ehomes-new\/ehomesActivity\/api\/DaimlerEhome\/HomePage\/get(StartPic|AdvertisementPop)/i then reject_dict(200)
+# 华图在线
+request if ${url} ~= /^https:\/\/yyfapi\.huatu\.com\/common\/ad\/resource\/home/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/yyfapi\.huatu\.com\/api\/marketing\/position\/ad\/list/i then reject_dict(200)
+response if ${url} ~= /^https:\/\/ns\.huatu\.com\/u\/v2\/users\/check/ && ${response.status} == 200 then response.json.replace("data.appVersionBean.update", false)
+# 交管12123
+request if ${url} ~= /^https:\/\/gab\.122\.gov\.cn\/eapp\/m\/sysquery\/adver/i then reject_dict(200)
+# 京东金融
+request if ${url} ~= /^https:\/\/ms\.jr\.jd\.com\/gw\/generic\/aladdin\/(new)?na\/m\/getLoadingPicture/i then reject(404)
+# 联想至像打印
+request if ${url} ~= /^https:\/\/abcapi\.lenovoimage\.com\/v1\/promote\/startup/i then reject_dict(200)
+# 米家
+request if ${url} ~= /^https:\/\/home\.mi\.com\/cgi-op\/api\/v1\/recommendation\/(?:banner|carousel\/banners|myTab|openingBanner)/i then reject_dict(200)
+# 牛听听
+response if ${url} ~= /^https:\/\/gateway\.benewtech\.cn\/resources-app\/app\/startup\/prepage/ then response.json.jq(".data.list = []")
+response if ${url} ~= /^https:\/\/gateway\.benewtech\.cn\/resources-app\/resource\/page\/dynamic\/recommend\/homePageBanner/ then response.body.mock("json", `{"code":200,"data":[]}`, 200)
+response if ${url} ~= /^https:\/\/gateway\.benewtech\.cn\/dcenter-app\/event\/items/ then response.json.jq(".data |= map(if .code == \"CefrToEvaluate\" then .count = 0 else . end)")
+# 亲宝宝
+request if ${url} ~= /^https:\/\/api\.qbb6\.com\/ad\//i then reject(404)
+# 识物
+request if ${url} ~= /^https:\/\/sh-gateway\.shihuo\.cn\/v4\/services\/sh-adapi\/home\/(screen|ad\/v1)/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/sh-gateway\.shihuo\.cn\/v4\/services\/sh-applicationapi\/floatWindow/i then reject_dict(200)
+# 桃象
+request if ${url} ~= /^https:\/\/api\.peachant\.com\/api\/selectConfigByKey\?appDeviceNumber/i then reject_dict(200)
+# 小米有品
+request if ${url} ~= /^https:\/\/shopapi\.io\.mi\.com\/mtop\/mf\/(resource\/homePage\/pageConfig|reach\/resource)/i then reject(404)
+# 钛马星
+request if ${url} ~= /^http:\/\/mg2\.91carnet\.com\/carNet\/sc\/mg\/notice\/new/i then reject_dict(200)
+request if ${url} ~= /^http:\/\/mg2\.91carnet\.com\/carNet\/sc\/mg\/banner\/list/i then reject_dict(200)
+# 小熊美术
+request if ${url} ~= /^https:\/\/www\.xiaoxiongmeishu\.com\/api\/(home\/v1\/config\/appInit|s\/v1\/popup\/createCouponPopup)/i then reject(404)
+# 希沃白板
+request if ${url} ~= /^https:\/\/edu\.seewo\.com\/app\/api\/v1\/startPage\/latest/i then reject(404)
+# 笑容加
+request if ${url} ~= /^https:\/\/www\.myusmile\.online\/user\/userTagRecord\/popup/i then reject_dict(200)
+# 作业帮
+request if ${url} ~= /^https:\/\/syh\.zybang\.com\/com\/adx\//i then reject(404)
+# 中国联通
+request if ${url} ~= /^https?:\/\/m\.client\.10010\.com\/mobileService\/(activity|customer)\/(accountListData|get_client_adv|get_startadv)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/m\.client\.10010\.com\/uniAdmsInterface\/(getHomePageAd|getWelcomeAd)/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/homefusion\/fuInter/i then reject_dict(200)
+# 作业精灵
+request if ${url} ~= /^http:\/\/handler\.zyjl\.cn\/api\/article\/banner/i then reject_dict(200)
+request if ${url} ~= /^http:\/\/handler\.zyjl\.cn\/api\/v10\/config\/v2/i then reject_dict(200)
+# 知乎
+request if ${url} ~= /^https:\/\/zhida\.zhihu\.com\/ai_ingress\/buddy\/general\/cold_start\/load/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api\.zhihu\.com\/content-distribution-core\/bubble\/common\/show/i then reject_dict(200)
+# 中国人保
+response if ${url} ~= /^https:\/\/zgrb\.epicc\.com\.cn\/G-HAPP\/a\/update\/startupPage\/v1/ then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https:\/\/zgrb\.epicc\.com\.cn\/G-HAPP\/a\/config\/windowsintegration\/getMessage\/v1/ then response.body.mock("json", `{"code":"00000","data":{"windowsPopUps":[]},"message":"查询成功"}`, 200)
+
+[Script]
+# 12306
+request if ${url} ~= /^https:\/\/ad\.12306\.cn\/ad\/ser\/getAdList$/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_12306.js") with tag="12306_splash", requires_body=true
+request if ${url} ~= /^https:\/\/mobile\.12306\.cn\/otsmobile\/app\/mgs\/mgw\.htm$/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_12306.js") with tag="12306_ads"
+
+# 中国农业银行
+request if ${url} ~= /^https:\/\/mobilepaas\.abchina\.com\.cn:441\/mgw\.htm$/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_abc.js") with tag="abchina"
+
+# 中国移动
+response if ${url} ~= /^https:\/\/(client\.app\.coc|clientaccess)\.10086\.cn\/biz-orange\/DN\/init\/startInit\b/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_cmcc.js") with tag="cmcc_splash_ads", requires_body=true, binary_body_mode=false
+
+[MITM]
+hostname = app.aimaiot.cn, shared.ivydad.com, c.cfmoto.com, api2.dealmoon.com, czyl.foton.com.cn, api.fenxianglife.com, yyfapi.huatu.com, ns.huatu.com, ms.jr.jd.com, abcapi.lenovoimage.com, gateway.benewtech.cn, ntt-app.benewtech.cn, api.qbb6.com, sh-gateway.shihuo.cn, api.peachant.com, shopapi.io.mi.com, www.xiaoxiongmeishu.com, edu.seewo.com, www.myusmile.online, syh.zybang.com, client.app.coc.10086.cn, m.client.10010.com, zhida.zhihu.com, api.zhihu.com, zgrb.epicc.com.cn, ad.12306.cn, mobile.12306.cn, gab.122.gov.cn, home.mi.com, mobilepaas.abchina.com.cn, clientaccess.10086.cn

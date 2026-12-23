@@ -1,0 +1,136 @@
+#!name=京东
+#!desc=移除广告
+#!author=Hey-sayiwanna
+#!icon=https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/JD.png
+#!tag=Loon去广告
+#!date=2026-12-23
+#!version=18
+
+# 5 个开关按钮
+[Argument]
+keep_tejia=switch,true,tag=首页顶栏 保留 [特价]
+keep_new=switch,false,tag=首页顶栏 保留 [新品]
+keep_plus=switch,false,tag=我的页面 保留 [PLUS会员横幅]
+keep_behavior=switch,false,tag=我的页面 保留 [足迹]
+keep_wallet=switch,false,tag=我的页面 保留 [钱包]
+
+[Rule]
+AND,((DOMAIN,api.m.jd.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jd.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jddj.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,360buyimg.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,360buy.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,3.cn,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jdcloud.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+DOMAIN,dns.jd.com,REJECT-NO-DROP
+DOMAIN,httpdns.jdcloud.com,REJECT-NO-DROP
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.224.222.208/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.21/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.25/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.70/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
+URL-REGEX,"^https?:\/\/dns\.jd\.com\/",REJECT-NO-DROP
+DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jzt.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,img-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,c-nfa.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,cm.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.3.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,dsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,janapi.jd.com,REJECT-NO-DROP
+# 去商品页「直播讲解」
+DOMAIN,jdpull-las.jd.com,REJECT
+^https?://api\.m\.jd\.com/client\.action\?(?:[^#]*&)?functionId=live(?:Basic|Simple|Video)?Detail\w*(?:&|$) REJECT
+DOMAIN-SUFFIX,jd.com,DIRECT
+DOMAIN-SUFFIX,jddj.com,DIRECT
+DOMAIN-SUFFIX,360buyimg.com,DIRECT
+DOMAIN-SUFFIX,360buy.com,DIRECT
+DOMAIN-SUFFIX,3.cn,DIRECT
+DOMAIN-SUFFIX,jdpay.com,DIRECT
+DOMAIN-SUFFIX,300hu.com,DIRECT
+DOMAIN-SUFFIX,healthjd.com,DIRECT
+DOMAIN-SUFFIX,jkcsjd.com,DIRECT
+DOMAIN-SUFFIX,jingxi.com,DIRECT
+DOMAIN,zt-pull-ai.jdcloud.com,REJECT
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del(["j-e-c","J-E-C","j-e-h","J-E-H","available-dictionary","Available-Dictionary"])
+response if ${url} ~= /^https?:\/\/sh\.jd\.com\/j\//i then response.body.mock("text", "{\"code\":\"0\",\"state\":\"1\"}", 200)
+response if ${url} ~= /^https?:\/\/ccc-x\.jd\.com\/dsp\//i then response.body.mock("text", "{\"state\":\"1\"}", 200)
+# 日志域：mars/uranus（含 /log/sdk/v2、/log/m、/log/m/v3）统一返回 {"c":"0"}
+response if ${url} ~= /^https?:\/\/(?:mars|uranus)\.jd\.com\/log\//i then response.body.mock("text", "{\"c\":\"0\"}", 200)
+# jdqd：白条/信用页 H5 加密上报（/poststring_en），真实成功响应为 0（抓包原始体为 "0\n"）
+response if ${url} ~= /^https?:\/\/jdqd\.jd\.com\/poststring_en/i then response.body.mock("text", "0", 200)
+# 页面曝光上报 uploadPageView：真实成功响应 {"msg":"成功","code":"0"}
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=uploadPageView(?:&|$)/i then response.body.mock("text", "{\"msg\":\"成功\",\"code\":\"0\"}", 200)
+# perf getRule：返回无上报策略的合法配置（reportNet=[]、strategy={}），避免误用 report 的短响应
+response if ${url} ~= /^https?:\/\/perf\.m\.jd\.com\/app_monitor\/(?:v\d+\/)?getRule(?:[\/?#]|$)/i then response.body.mock("text", "{\"errCode\":\"0\",\"errMsg\":\"request success\",\"expireInt\":\"86400\",\"g2Int\":\"1800\",\"g2Sz\":\"30\",\"g3Int\":\"1800\",\"g3Sz\":\"30\",\"g4Int\":\"180\",\"g4Sz\":\"20\",\"g5Int\":\"180\",\"g5Sz\":\"10\",\"wifiInt\":\"30\",\"wifiSz\":\"20\",\"limitCnt\":\"100\",\"limitInt\":\"1800\",\"reportInt\":\"1800\",\"reportSize\":\"1000\",\"reportNet\":[],\"strategyId\":\"\",\"strategy\":{}}", 200)
+# perf report 等其余 app_monitor 请求：真实成功响应 {"errCode":"0","errMsg":"request success"}
+response if ${url} ~= /^https?:\/\/perf\.m\.jd\.com\/app_monitor\//i then response.body.mock("text", "{\"errCode\":\"0\",\"errMsg\":\"request success\"}", 200)
+# ex 异常监控上报：真实响应 errCode 为数字 0、errMsg 为 "ok."，并带限流配置字段
+response if ${url} ~= /^https?:\/\/ex\.m\.jd\.com\/exception_monitor\//i then response.body.mock("text", "{\"errCode\":0,\"errMsg\":\"ok.\",\"expireInt\":\"259200\",\"g2Int\":\"1800\",\"g2Sz\":\"10\",\"g3Int\":\"1800\",\"g3Sz\":\"10\",\"g4Int\":\"1800\",\"g4Sz\":\"10\",\"limitCnt\":\"100\",\"limitInt\":\"1800\",\"ret\":\"1\",\"wifiInt\":\"30\",\"wifiSz\":\"10\",\"mobileInt\":\"30\",\"mobileSz\":\"10\",\"rtCodes\":[\"790\",\"791\",\"792\",\"793\",\"794\",\"764\",\"708\"],\"dtCodes\":[\"0\",\"614\"],\"dtMaps\":{\"0\":[],\"614\":[]}}", 200)
+# cactus 行为上报：真实外壳 status=200/message=""，data 内含 rFlag/cFlag 等字段；给空结构保持类型
+response if ${url} ~= /^https?:\/\/cactus\.jd\.com\/behavior_report/i then response.body.mock("text", "{\"status\":200,\"message\":\"\",\"data\":{\"ts\":0,\"rFlag\":{},\"cFlag\":\"\",\"pFlag\":\"\",\"gFlag\":\"\",\"vFlag\":\"\"}}", 200)
+# h5speed getRule：真实 code 为字符串 "0"、msg="ok"，data 含 aid/er/pr/cr；返回关闭错误采集的空规则配置
+response if ${url} ~= /^https?:\/\/h5speed\.m\.jd\.com\/(?:v\d+|event)\/getRule(?:[\/?#]|$)/i then response.body.mock("text", "{\"code\":\"0\",\"msg\":\"ok\",\"data\":{\"aid\":\"\",\"er\":{\"enable\":false,\"mode\":\"session\",\"rate\":0,\"rules\":[],\"whitelist\":[]},\"pr\":[],\"cr\":{\"delay\":3000}},\"id\":\"\",\"ts\":0}", 200)
+# h5speed 其余上报/事件请求：成功外壳 code="0"、msg="ok"、data={}
+response if ${url} ~= /^https?:\/\/h5speed\.m\.jd\.com\/(?:v\d+|event)\//i then response.body.mock("text", "{\"code\":\"0\",\"msg\":\"ok\",\"data\":{}}", 200)
+# cltm 事件写入：真实成功响应 {"success":true}
+response if ${url} ~= /^https?:\/\/cltm\.jd\.com\/event\//i then response.body.mock("text", "{\"success\":true}", 200)
+# anti-sdk-report 上报：真实 code 为数字 0
+response if ${url} ~= /^https?:\/\/anti-sdk-report\.m\.jd\.com\//i then response.body.mock("text", "{\"code\":0}", 200)
+# dsap websdk 上报：真实 code 为数字 200，msg=""，data={}
+response if ${url} ~= /^https?:\/\/dsap\.jd\.com\/api\/v\d+\/websdk\/report/i then response.body.mock("text", "{\"code\":200,\"msg\":\"\",\"data\":{}}", 200)
+# mllog：真实 code 为字符串 "1"、msg="SUCCESS"，含 time 与 l 字段
+response if ${url} ~= /^https?:\/\/mllog\.jd\.com\//i then response.body.mock("text", "{\"code\":\"1\",\"msg\":\"SUCCESS\",\"time\":0,\"l\":\"0\"}", 200)
+# policy 日志策略：真实响应 code="0"、ret="1"，并带规则/限流策略字段；返回抓到的完整合法策略
+response if ${url} ~= /^https?:\/\/policy\.jd\.com\/m\/log\//i then response.body.mock("text", "{\"g3Int\":\"10\",\"ret\":\"1\",\"g4Sz\":\"10\",\"codeLess\":\"1\",\"code\":\"0\",\"v\":\"2.79\",\"g2Sz\":\"10\",\"g4Int\":\"30\",\"g2Int\":\"30\",\"domain\":\"https://mars.jd.com/\",\"g3Sz\":\"10\",\"wifiInt\":\"30\",\"g5Int\":\"30\",\"g5Sz\":\"10\",\"cyc\":\"10\",\"spd\":\"30\",\"loopbtw\":\"2\",\"wifiSz\":\"10\",\"policyType\":\"0\",\"quickEnable\":\"1\",\"configEnable\":\"1\",\"configCyc\":\"30\",\"bgTaskEnable\":\"0\",\"rules\":[{\"condition\":\"true\",\"weight\":1,\"action\":{\"2g\":\"2,10\",\"3g\":\"2,10\",\"4g\":\"2,10\",\"5g\":\"2,10\",\"wifi\":\"2,10\"}}],\"sendLimit\":{\"condition\":\"true\",\"value\":\"10\"},\"h5\":{\"condition\":\"true\",\"action\":{\"2g\":\"1,1\",\"3g\":\"1,1\",\"4g\":\"1,1\",\"wifi\":\"1,1\",\"5g\":\"1,1\"}},\"h5Url\":\"https://uranus.jd.com/log/m/v2\",\"pasteboard\":{\"condition\":\"true\",\"value\":10},\"bgTaskDuration\":{\"condition\":\"true\",\"count\":5}}", 200)
+# sgm-w / sgm-taihang / sgm-himalayas 的 H5 上报：真实成功响应仅 {"code":200}
+response if ${url} ~= /^https?:\/\/(?:sgm-w|sgm-taihang|sgm-himalayas)\.jd\.com\/h5/i then response.body.mock("text", "{\"code\":200}", 200)
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cfc_traces(?:&|$)/i then response.body.mock("text", "{\"result\":\"请求成功\",\"resultCode\":\"1\"}", 200)
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=(?:getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"subCode\":\"0\",\"isShow\":\"0\",\"msg\":\"success\",\"result\":{},\"success\":true}", 200)
+# 活动页弹窗查询：真实响应没有 result/isShow/success，只有 channelPoint 等外壳；保留外壳、清空 channelPoint
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=queryPagePopWindow(?:&|$)/i then response.json.jq(`{msg: "success", traceId: .traceId, activityId: .activityId, code: "0", subCode: "0", requestId: .requestId, transParam: "", channelPoint: {}}`)
+# 活动页右上角引导气泡：真实响应含 isShow("1") 与 tipsInfo，直接把 isShow 置 "0" 并清空 tipsInfo
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=babelGetGuideTips(?:&|$)/i then response.json.jq(`.isShow = "0" | .tipsInfo = {}`)
+# 白条「点我寻宝」悬浮图标（weGameIcon，路径是 /api而不是 /client.action）
+# 真实结构：success/code/errMsg/data.ext + data.iconVo。保留外壳，清空 ext 并置 iconVo=null
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/(?:api|client\.action)\?(?:.*&)?functionId=weGameIcon(?:&|$)/i then response.json.jq(`.data = ((.data // {}) | .ext = {} | .iconVo = null)`)
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cornerCarousel(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"bizCode\":\"0\",\"message\":\"success\",\"data\":{\"cornerInfoList\":[]}}", 200)
+# 首页气泡：真实响应有 code/result/islandConfig/success/data，保留原字段只清空 result 与 data
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=getBubbleInfo(?:&|$)/i then response.json.jq(`.result = [] | .data = {}`)
+response if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/jdpure\/blank\.png/i then response.body.mock("png", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==", 200, true)
+# 搜索结果页右下角「问京言」AI 悬浮入口：aigc_guide 返回 icons/url/浮动图标/文案；保留外壳，清空 data 内全部图片、跳转与文案字段
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/(?:client\.action|api)\?(?:.*&)?functionId=aigc_guide(?:&|$)/i then response.json.jq(`.data |= with_entries(if (.value | type) == "array" then .value = [] elif (.value | type) == "string" then .value = "" else . end)`)
+# 搜索热词接口里的「京东京言」入口：jingYanButton 的图标/背景/跳转字段全部来自这里，保留结构只把字符串置空
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=hotWords(?:&|$)/i then response.json.jq(`.jingYanButton |= with_entries(.value = (if (.value | type) == "string" then "" else .value end))`)
+# hybrid 配置里的「京言AI购项目」微应用（appid 1157629889049796608）：从 data.micro_apps 移除
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=hybrid(?:&|$)/i then response.json.jq(`.data.micro_apps |= map(select((.appid // "") != "1157629889049796608"))`)
+# 搜索框热词：真实字段为 biSearchWordList/searchWordList/showWord/realWord；清空列表与直出词
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)/i then response.json.jq(`.biSearchWordList = [] | .searchWordList = [] | .showWord = "" | .realWord = ""`)
+response if ${url} ~= /^https?:\/\/color\.jddj\.com\/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"result\":[]}", 200)
+response if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/i then response.body.mock("text", "{}", 200)
+# 商品详情页右上角画中画视频小窗：真实响应 result.contents[] 携带竖屏推荐视频；保留外壳，只把 contents 清空
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=querySmallVideoWindow(?:&|$)/i then response.json.jq(`.result = ((.result // {}) | .contents = [])`)
+# 商品详情页 asyncWare：去掉「直播讲解」浮窗 liveInfo 与画中画小窗开关 compactVideo（真实结构 mergePatches[].data）
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=asyncWare(?:&|$)/i then response.json.jq(`.mergePatches |= map(if (.data? != null) then del(.data.liveInfo, .data.compactVideo) else . end)`)
+
+[Host]
+*.jddebug.com = 0.0.0.0
+
+[Script]
+# 核心 JSON 净化：5 个开关以 Loon 对象参数传给随附的 v18 脚本
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?(?:\?|$)/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Core", timeout=8, requires_body=true, binary_body_mode=true
+
+# 京东钱包页：去右下角「抽800元」发票抽奖悬浮红包（响应是明文，脚本按内容识别 SUSPENSION_ICON_V3）
+response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/MyWalletS\//i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Wallet", timeout=8, requires_body=true
+
+# 白条频道页：去「至高可得 24期免息」横幅 +「借款享14天免息」专属补贴（脚本按 goodGiftAreaVo 结构识别）
+response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/legogw\/newh5\/m\/getBtForH5\?/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Baitiao", timeout=8, requires_body=true
+
+[Mitm]
+hostname = api.m.jd.com, api-ai.jd.com, color.jddj.com, ms.jr.jd.com, storage.jd.com, storage.360buyimg.com, mars.jd.com, sh.jd.com, ccc-x.jd.com, uranus.jd.com, perf.m.jd.com, ex.m.jd.com, cactus.jd.com, h5speed.m.jd.com, cltm.jd.com, anti-sdk-report.m.jd.com, dsap.jd.com, mllog.jd.com, policy.jd.com, sgm-w.jd.com, sgm-taihang.jd.com, sgm-himalayas.jd.com, jdqd.jd.com
