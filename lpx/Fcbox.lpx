@@ -16,6 +16,9 @@ DOMAIN,dgstatic.jd.com,REJECT
 DOMAIN,userlink.alicdn.com,REJECT
 
 [Rewrite]
+# 消息右上角未读红点（首页/我的页消息图标数字）
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/v1\/message\/getNoReadNum/ then response.json.jq(`.data.noReadNum = 0 | .data.cornerNumber = 0`)
+
 # 首页
 # 首页顶部图标区
 response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/jinGang(?:First|Second)/ then response.json.jq(`.data = null`)
