@@ -18,6 +18,8 @@ DOMAIN,userlink.alicdn.com,REJECT
 [Rewrite]
 # 消息右上角未读红点（首页/我的页消息图标数字）
 response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/v1\/message\/getNoReadNum/ then response.json.jq(`.data.noReadNum = 0 | .data.cornerNumber = 0`)
+# 订单-取件列表「超时免费取」橙红标签
+response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/post\/express\/toPickList/ then response.json.jq(`.data.data[] |= (.retentionNewTips = null | .tag = null | .cabinetCellMarketingTag = null | if .custodyFeeInfo then .custodyFeeInfo.custodyFeeTag = null | .custodyFeeInfo.freeChargeTag = null else . end)`)
 
 # 首页
 # 首页顶部图标区
