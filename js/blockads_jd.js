@@ -1,5 +1,5 @@
 // JDPure.v18.js — 京东 16.2+ / 京东外卖 界面精简与去广告脚本 (Hey-sayiwanna) — Loon 版
-// v18(Loon)：开关改为 Loon [Argument] switch 开关按钮；新增「我的页保留 PLUS 会员横幅」「我的页保留足迹/收藏/关注栏」两个开关（默认关，即照旧隐藏）
+// v18(Loon)：开关改为 Loon [Argument] switch 开关按钮；新增「我的页保留 PLUS 会员横幅」「我的页保留足迹/收藏/关注栏」两个开关；v18.37 起默认值：仅「我的页保留[足迹]」默认开，其余（保留特价 / 保留新品 / 保留 PLUS 会员横幅 / 保留钱包）默认关
 //      首页推荐流删商品卡下方 tendency 紫色小尾巴，过滤「您是不是在找」卡片与伪装成商品卡的满意度/体验调研问卷卡，新版 uniformRecommend9c 同步清理；
 //      商品详情页去「Ai 使用说明」胶囊（wareBusiness 的 markerCollect.paperBook 与 sku_interp_attrs.ai_info）；
 //      搜索结果页去「AI导购新体验」引导条、「大家都在搜」卡片与「热门价格选择」价格筛选条（searchX 的 JDSP 多帧二进制事件流按原始字节清空 data.guideShopping / data.middleTags / data.priceAlternate，需 Loon binary_body_mode=true；search 明文响应同步清 middleTags 与 guideShopping）；
@@ -42,7 +42,7 @@ function jdpure() {
   const ua = (() => { const h = ($request && $request.headers) || {}; for (const k of Object.keys(h)) if (k.toLowerCase() === "user-agent") return String(h[k]); return ""; })();
 
   // 1. 开关：Loon [Argument] 传来的对象（switch 是 true/false）→ 兼容旧 Surge 字符串参数 → 京东「设置 → 去广告设置」里保存的值（优先）
-  const args = { top_keep_tejia: 1, top_keep_new: 0, keep_wallet: 0, keep_plus: 0, keep_behavior: 0 };
+  const args = { top_keep_tejia: 0, top_keep_new: 0, keep_wallet: 0, keep_plus: 0, keep_behavior: 1 };
   const ARG_MAP = {
     "顶栏保留特价": "top_keep_tejia", "顶栏保留新品": "top_keep_new", top_keep_tejia: "top_keep_tejia", top_keep_new: "top_keep_new", keep_tejia: "top_keep_tejia", keep_new: "top_keep_new",
     "我的保留钱包": "keep_wallet", keep_wallet: "keep_wallet",
