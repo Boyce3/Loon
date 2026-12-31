@@ -24,6 +24,7 @@
 //      v18.36：底栏「东东」AI 图标相关改动全部移除（readCustomSurfaceList 不再处理，底栏/悬浮球恢复客户端原样，AI 入口由京东 App 自带设置关闭）；「我的」页资产卡旧模板替换（v18.34/v18.35）保留；
 //      v18.40：去掉「我的」页顶部红色换肤背景 —— readCustomSurfaceList 的 modeMap.normal.head 里 pageCode=MYJD_TOP_BGIMAGE（红底「福」字渐变顶图）与 MYJD 的 imageUrl/imageUrlMd5 清空、colorType 置 DARK；personinfoBusiness 的 userInfoFloor_v26.headStyleConfig.textStyle.scope.light 由 #FFFFFF 改 #1A1A1A（头部白底深字，图标同步描深色）；其它页面皮肤与底部导航不动；
 //      v18.41：去掉商品详情主图左下角「东东」狗头入口 —— wareBusiness 的 imageInfo.mainPicAigcInfo（{aigcType:"2", tag:"DONG_DONG"}）整段剪掉；mainAiHighlight 的 mainPicAigc 置空（aigcType "0"、ddIcon/ddUrl 清空、isShrinkAnimated "0"）；
+//      v18.42：足迹页顶部「你近3天浏览了4款网络存储 · 对比一下」AI 选品对比卡 —— browseHistory 的 aiChooseEntry 整段删除，hasAiChoose 置 false，清空 aiChooseId/aiChooseEdition/aiEntryType/aiEntryPriorityType；
 // v17：新增开关「我的页保留钱包」（默认关）：打开后京东「我的」的钱包栏（白条 / 金条 / 银行卡 / 钱包）和京东外卖「我的」的钱包楼层原样保留
 // v16：京东外卖 App 首页顶部「钓个外卖」横条和「超级补贴」恢复原样（v15 的空楼层占位会多出一条白条），京东 App 秒送页照旧去掉
 // v15：修京东外卖 App 首页第一家店被筛选栏盖住（外卖首页顶部楼层删空后 App 排版算错，现在留一个内容为空的楼层占位）
@@ -189,7 +190,8 @@ function jdpure() {
     queryFloorDetailInfo: /async_recommendRepurchaseFloor|不满意？为您精心挑选/,
     querySimilarProducts: /"showList"|"productInfoList"|"wareInfoList"/,
     readCustomSurfaceList: /MYJD_TOP_BGIMAGE|"pageCode":"MYJD"/,
-    mainAiHighlight: /"mainPicAigc"/
+    mainAiHighlight: /"mainPicAigc"/,
+    browseHistory: /aiChooseEntry|couponInfo/
   };
   const need = NEED[fid] || (/^hours_feeds_\d+$/.test(fid) ? /Operation_Tags|HotProductFloor|CMS_Banner|Retail_Hot_Products|"floorStyle":"?92\b/ : null);
   if (need && !need.test(body)) return $done({});
@@ -509,12 +511,24 @@ function msgSimilarProducts(obj) {
   }
   return ch;
 }
-// v18.24：足迹页「¥300 无门槛 / 折上9.9折 / 仅可购买3C配件类商品」限时补贴弹窗 =
+  // v18.24：足迹页「¥300 无门槛 / 折上9.9折 / 仅可购买3C配件类商品」限时补贴弹窗 =
   //         browseHistory 响应 newHistoryList[*].data[*].couponInfo（amount/countdown/buttonText/closeTime 驱动弹窗）
+  // v18.42：足迹页顶部「你近3天浏览了4款网络存储 · 对比一下」AI 选品对比卡 = browseHistory 响应的
+  //   aiChooseEntry（loadedTitleText.value「你近3天浏览了N款XX」、buttonTextNew.value「对比一下」、categoryList 4 个缩略图），
+  //   由 hasAiChoose / aiChooseId / aiChooseEdition / aiEntryType / aiEntryPriorityType 驱动。
+  //   处理：整段删除 aiChooseEntry（不保留空壳，避免留下标题条/按钮的空白框），hasAiChoose 置 false，清空
+  //   aiEntryType / aiEntryPriorityType / aiChooseId / aiChooseEdition；compareEntrance（右上角「对比」）、
+  //   showSelectAllButton、newHistoryList 商品列表、more（功能反馈）、headerTitle 原样保留。
   function browseHistory(obj) {
-    const list = obj && obj.newHistoryList;
-    if (!Array.isArray(list)) return false;
+    if (!obj || typeof obj !== "object") return false;
     let ch = false;
+    if ("aiChooseEntry" in obj) { delete obj.aiChooseEntry; ch = true; }
+    if (obj.hasAiChoose === true) { obj.hasAiChoose = false; ch = true; }
+    for (const k of ["aiChooseId", "aiChooseEdition", "aiEntryType", "aiEntryPriorityType"]) {
+      if (obj[k] && obj[k] !== "") { obj[k] = ""; ch = true; }
+    }
+    const list = obj.newHistoryList;
+    if (!Array.isArray(list)) return ch;
     for (const g of list) {
       if (!g || !Array.isArray(g.data)) continue;
       for (const it of g.data) {
