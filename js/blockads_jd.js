@@ -18,8 +18,10 @@
 //      取消/退款订单详情页去「不满意？为您精心挑选以下商品」复购推荐楼层（queryFloorDetailInfo 的 async_recommendRepurchaseFloor，v18.31 实测已确认）；
 //      消息页「物流」下「你可能还需要」相似商品挂载（queryMessages 的 taroConfig.jd_message_floor_mount_similar_products 与 querySimilarProducts 的 showList，v18.32 实测已确认）；
 //      订单列表页去「智能筛选」tab（newUserAllOrderList 的 orderTabs 中 functionId=getAiPoweredServiceInfo，v18.33）；
-//      「我的」页资产卡上方白卡位（「新到 280元券」「临期 200元券 距失效还有…」倒计时、「今日必领权益」「至高领66京豆」等轮播）= personinfoBusiness 资产楼层 tnData.equityWhiteCard，整项删除（v18.34）；
-//      首页/各 Tab 底栏最左「东东」AI 图标 = readCustomSurfaceList 的 result.aiJoy 与 result.tnConfig（taroNative-auto@appHome@jdhome_TNDongDong），删除后底栏五个 Tab 与导航顺序不变（v18.34）；
+//      「我的」页资产卡上方白卡位（「新到 280元券」「临期 200元券 距失效还有…」倒计时、「今日必领权益」「至高领66京豆」等轮播）= personinfoBusiness 资产楼层 tnData.equityWhiteCard，v18.34 整项删除；
+//      v18.35：新版资产模板 jdmine_equityFloor_v26 把顶栏写死（equity_box 上边距固定 54tp、equity_top 无显示条件），数据删光照样留一块白和一个「>」箭头 ⇒ 资产楼层改用京东旧版模板 jdmine_simpleAssetsTN_new@15.34.0（没有顶栏，数据字段同新版，md5 7ca7d7d519068771032dafb71b78944f 已核对）；
+//      首页/各 Tab 底栏最左「东东」AI 图标 = readCustomSurfaceList 的 result.aiJoy / result.tnConfig（jdhome_TNDongDong 模板）＋悬浮玻璃胶囊底栏（navType=1）挂载的东东悬浮球；v18.34 的 delete 不生效（客户端回退到 App 内置东东模板，还是显示 AI 狗图标），
+//      v18.35 改为显式写回失效 aiJoy（type=""、supportedVersion=99.9.9-99.9.9）+ 空 tnConfig + navType/nextNavType=0 + 清 blurConfig（切回贴边平底栏，五个 Tab 与导航顺序不变）；
 // v17：新增开关「我的页保留钱包」（默认关）：打开后京东「我的」的钱包栏（白条 / 金条 / 银行卡 / 钱包）和京东外卖「我的」的钱包楼层原样保留
 // v16：京东外卖 App 首页顶部「钓个外卖」横条和「超级补贴」恢复原样（v15 的空楼层占位会多出一条白条），京东 App 秒送页照旧去掉
 // v15：修京东外卖 App 首页第一家店被筛选栏盖住（外卖首页顶部楼层删空后 App 排版算错，现在留一个内容为空的楼层占位）
@@ -418,19 +420,33 @@ function jdpure() {
     if ("questionnaireUrl" in d && d.questionnaireUrl !== "") { d.questionnaireUrl = ""; ch = true; }
     return ch;
   }
-  // v18.34：底栏最左「东东」AI 吉祥物图标（白色小狗 + 皇冠，在「首页」按钮左侧）
-  //   数据源：readCustomSurfaceList → result.aiJoy（joyIcon/joyIconDark/aiChatOpenUrl，JDAiJoyModel）
+  // v18.34：底栏「东东」AI 吉祥物图标（白色小狗，在「首页」按钮左侧）
+  //   数据源：readCustomSurfaceList → result.aiJoy（JDAiJoyModel：joyIcon/joyIconDark/aiChatOpenUrl）
   //   与 result.tnConfig（taroNative-auto@appHome@jdhome_TNDongDong 模板，渲染「东东AI入口」）
-  //   删掉这两项后底栏五个 Tab（navigationOrder）与皮肤 modeMap 原样保留，东东图标不再渲染
+  // v18.35：只是 delete 没用——京东会回退到 App 内置的 jdhome_TNDongDong@15.8.0 模板，照样显示默认 AI 狗图标；
+  //   而且悬浮玻璃胶囊底栏（navType=1）本身就在玻璃容器里挂东东悬浮球（JDTabBarJoyAIView / jd_joyAIFloatingGlassView）。
+  //   做法（参考 kiki0-zz/QX_rules jd_pure_kiki.js，iOS 16.2 实测）：
+  //     1) 显式写回一份「失效」的 aiJoy（type=""、supportedVersion 99.9.9-99.9.9、图标和链接全空），覆盖客户端本地旧缓存；
+  //     2) tnConfig 写回 {}（空对象，覆盖旧缓存）；
+  //     3) navType / nextNavType 置 0，blurConfig 清空 → 从悬浮玻璃胶囊切回贴边平底栏，不再挂载东东悬浮球。
+  //   底栏五个 Tab（navigationOrder）与皮肤 modeMap 原样保留。
   function customSurface(obj) {
     const r = obj && obj.result;
     if (!r || typeof r !== "object") return false;
     let ch = false;
-    if ("aiJoy" in r) { delete r.aiJoy; ch = true; }
-    const tc = r.tnConfig;
-    if (tc && typeof tc === "object" && /jdhome_TNDongDong|tabbarJoyai/i.test(String(tc.templateId || "") + " " + String(tc.zipCdnUrl || "") + " " + String(tc.url || ""))) {
-      delete r.tnConfig; ch = true;
+    if (!r.aiJoy || typeof r.aiJoy !== "object" || r.aiJoy.type !== "" || r.aiJoy.supportedVersion !== "99.9.9-99.9.9" || r.aiJoy.joyIcon || r.aiJoy.aiChatOpenUrl) {
+      r.aiJoy = {
+        joyIcon: "", joyIconDark: "", joyIcon2: "", joyIcon2Dark: "",
+        lottieMaterial: "", lottieMaterialDark: "", type: "", openType: 0,
+        aiChatOpenUrl: "", name: "", startTime: "", endTime: "",
+        supportedVersion: "99.9.9-99.9.9", occupySpace: 0
+      };
+      ch = true;
     }
+    if (!r.tnConfig || typeof r.tnConfig !== "object" || Object.keys(r.tnConfig).length) { r.tnConfig = {}; ch = true; }
+    if (r.navType !== 0) { r.navType = 0; ch = true; }
+    if (r.nextNavType !== 0) { r.nextNavType = 0; ch = true; }
+    if (r.blurConfig && typeof r.blurConfig === "object" && Object.keys(r.blurConfig).length) { r.blurConfig = {}; ch = true; }
     return ch;
   }
   // functionId → 处理函数（函数声明会提升，上面分发时就能用）
@@ -979,6 +995,21 @@ function orderGrowing(obj) {
             if (del(td, TN)) ch = true;
             // v11：资产栏里的「秒送」券入口
             if (filt(td, "equityList", (q) => !(q && q.functionId === "couponMiaoSong"))) ch = true;
+          }
+          // v18.35：资产楼层换回京东旧版模板。新版 jdmine_equityFloor_v26 把顶栏写死（equity_box 上边距固定 54tp、equity_top 无显示条件），
+          //   equityWhiteCard 删光也会留一块白和一个「>」小尖头（模板资源 right_title_arrow_1.png）；旧版 jdmine_simpleAssetsTN_new@15.34.0
+          //   本来就没有顶栏，数据字段与新版一致（优惠券/京豆/我的E卡/购物卡/更多 + equityList/more/encData 照常渲染；URL 与 md5 已与京东下发核对一致）
+          const eqCfg = d.tnConfig;
+          if (eqCfg && typeof eqCfg === "object" && /@jdmine_equityFloor_v26@[\d.]+$/.test(String(eqCfg.templateId || ""))) {
+            d.tnConfig = {
+              moduleName: "jdmine",
+              mId: "equityFloor",
+              refId: "equityFloor",
+              templateId: "taroNative:taroNativeSpace@jdmine@jdmine_simpleAssetsTN_new@15.34.0",
+              url: "https://storage.jd.com/mpaas2-public/product/854033558/jdmine_simpleAssetsTN_new/taroNative-jdmine_simpleAssetsTN_new-20261119204953328.zip",
+              md5: "7ca7d7d519068771032dafb71b78944f"
+            };
+            ch = true;
           }
           // v11：右上角「设置」上冒出来的「工具」气泡
           const nav = d.topNavigationBar;
