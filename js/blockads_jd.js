@@ -22,6 +22,7 @@
 //      v18.35：新版资产模板 jdmine_equityFloor_v26 把顶栏写死（equity_box 上边距固定 54tp、equity_top 无显示条件），数据删光照样留一块白和一个「>」箭头 ⇒ 资产楼层改用京东旧版模板 jdmine_simpleAssetsTN_new@15.34.0（没有顶栏，数据字段同新版，md5 7ca7d7d519068771032dafb71b78944f 已核对）；
 //      v18.39：「我的」页钱包开关对应整块钱包区（新版为三合一楼层 threeInOneFloor_v26：钱包 + 京东服务 + 互动游戏，原 v18.38 只剔钱包列不对），关闭时整层隐藏；足迹/收藏/关注栏新版楼层名为 behaviorFloor / behaviorFloor_v26 / jdmine_behavior_move（tnData.behaviorList 含 liulanjilu/shangpinguanzhu/dianpuguanzhu），「保留[足迹]」打开时这些楼层一并放行（之前只放行 actionTNFloor，新版被 DROP 误删，v18.38 误判为京东不再下发）；
 //      v18.36：底栏「东东」AI 图标相关改动全部移除（readCustomSurfaceList 不再处理，底栏/悬浮球恢复客户端原样，AI 入口由京东 App 自带设置关闭）；「我的」页资产卡旧模板替换（v18.34/v18.35）保留；
+//      v18.40：去掉「我的」页顶部红色换肤背景 —— readCustomSurfaceList 的 modeMap.normal.head 里 pageCode=MYJD_TOP_BGIMAGE（红底「福」字渐变顶图）与 MYJD 的 imageUrl/imageUrlMd5 清空、colorType 置 DARK；personinfoBusiness 的 userInfoFloor_v26.headStyleConfig.textStyle.scope.light 由 #FFFFFF 改 #1A1A1A（头部白底深字，图标同步描深色）；其它页面皮肤与底部导航不动；
 // v17：新增开关「我的页保留钱包」（默认关）：打开后京东「我的」的钱包栏（白条 / 金条 / 银行卡 / 钱包）和京东外卖「我的」的钱包楼层原样保留
 // v16：京东外卖 App 首页顶部「钓个外卖」横条和「超级补贴」恢复原样（v15 的空楼层占位会多出一条白条），京东 App 秒送页照旧去掉
 // v15：修京东外卖 App 首页第一家店被筛选栏盖住（外卖首页顶部楼层删空后 App 排版算错，现在留一个内容为空的楼层占位）
@@ -183,7 +184,8 @@ function jdpure() {
     hotSearchTerms: /"rankName"/,
     hours_feeds_page: /CMS_Banner|Retail_Hot_Products/,
     queryFloorDetailInfo: /async_recommendRepurchaseFloor|不满意？为您精心挑选/,
-    querySimilarProducts: /"showList"|"productInfoList"|"wareInfoList"/
+    querySimilarProducts: /"showList"|"productInfoList"|"wareInfoList"/,
+    readCustomSurfaceList: /MYJD_TOP_BGIMAGE|"pageCode":"MYJD"/
   };
   const need = NEED[fid] || (/^hours_feeds_\d+$/.test(fid) ? /Operation_Tags|HotProductFloor|CMS_Banner|Retail_Hot_Products|"floorStyle":"?92\b/ : null);
   if (need && !need.test(body)) return $done({});
@@ -426,7 +428,7 @@ function jdpure() {
       basicConfig, start, queryMessagesV1326: queryMessages, accountButtonV714: accountButton, msgConfig, cart, cartRemove: cart,
       qryAppBabelFloors: babelFloors, queryUpgradeMultiTab: babelTabs, welcomeHome,
       payFinish: payFinish, getPayFinish: payFinish, myOrderInfo, deliverLayer, orderTrackBusiness: deliverLayer, obtainBffGrowingInfo: orderGrowing,
-      personinfoBusiness: personinfo, myjdSetBusiness: myjdSet, jdDiscoveryFloorWithList: discovery, videoHb_newCustomerHbLayer: newCustomerHb,
+      personinfoBusiness: personinfo, myjdSetBusiness: myjdSet, readCustomSurfaceList: surfaceSkin, jdDiscoveryFloorWithList: discovery, videoHb_newCustomerHbLayer: newCustomerHb,
       hotSearchTerms, queryWechatDomainActivity_jsf: shareBubble, hours_home: hoursHome, hours_feeds_page: hoursFeedsPage, wmHome, getTabHomeInfo: tabHomeInfo, queryFloorDataForColor: floorDataForColor,
       sku_interp_title: aiInterp, sku_interp_attrs: aiInterp,
       getBtForH5: btForH5, newPurchaseWareCheck: noOftenBuy, searchMiddle,
@@ -1003,6 +1005,12 @@ function orderGrowing(obj) {
             };
             ch = true;
           }
+          // v18.40：去掉顶部红色换肤背景后（readCustomSurfaceList 里已清空 MYJD_TOP_BGIMAGE / MYJD 的 imageUrl），
+          //   头部白底上白色文字/白色图标看不见，把 light 作用域的文字色从 #FFFFFF 改成 #1A1A1A（图标是单色 PNG 由模板按该色描色）
+          const hsc = td && typeof td === "object" ? td.headStyleConfig : null;
+          const ts = hsc && typeof hsc === "object" ? hsc.textStyle : null;
+          const sc = ts && typeof ts === "object" ? ts.scope : null;
+          if (sc && typeof sc === "object" && String(sc.light || "").toUpperCase() === "#FFFFFF") { sc.light = "#1A1A1A"; ch = true; }
           // v11：右上角「设置」上冒出来的「工具」气泡
           const nav = d.topNavigationBar;
           if (nav && Array.isArray(nav.settingInfos)) for (const s of nav.settingInfos) if (s && s.redDot && s.redDot.bubbleText) { delete s.redDot; ch = true; }
@@ -1031,6 +1039,32 @@ function orderGrowing(obj) {
         const before = f.data.nodes.length;
         f.data.nodes = f.data.nodes.filter((n) => !(n && n.functionId === "jdpureSetting"));
         if (f.data.nodes.length !== before) ch = true;
+      }
+    }
+    return ch;
+  }
+
+  // v18.40：「我的」页顶部整块红色换肤背景（京东换肤「27Y新年购物季高点期大促换肤」等）来自 readCustomSurfaceList：
+  //   result.modeMap.normal.head / dark.head 里 pageCode=MYJD_TOP_BGIMAGE 的 imageUrl 就是红底带「福」字和渐变的顶图
+  //   （标题主题键 title_MYJD_TOP_BGIMAGE_imageUrl），pageCode=MYJD 是同一套皮的顶栏红底图。
+  //   把这两项的 imageUrl / imageUrlMd5 / imageColor 清空（dark 模式下 MYJD_TOP_BGIMAGE 本来就是空的，属合法状态），
+  //   normal 模式下把 colorType 改成 DARK（模板 judgeTheme：LIGHT→白字 #FFFFFF，DARK→深字 #1A1A1A），
+  //   配合 personinfo 里把 headStyleConfig.textStyle.scope.light 改成 #1A1A1A（白底深字）；
+  //   其它页面（商详/购物车/订单/搜索等）的皮肤和底部导航 navigationAll（五个 Tab 及顺序）原样保留。
+  function surfaceSkin(obj) {
+    const r = obj && obj.result;
+    const mm = r && r.modeMap;
+    if (!mm || typeof mm !== "object") return false;
+    const CODES = { MYJD_TOP_BGIMAGE: 1, MYJD: 1 };
+    let ch = false;
+    for (const mk of Object.keys(mm)) {
+      const head = mm[mk] && mm[mk].head;
+      if (!Array.isArray(head)) continue;
+      for (const it of head) {
+        if (!it || typeof it !== "object" || !CODES[String(it.pageCode || "")]) continue;
+        if (it.imageUrl || it.imageUrlMd5 || it.imageColor) { it.imageUrl = ""; it.imageUrlMd5 = ""; it.imageColor = ""; ch = true; }
+        const want = mk === "dark" ? "LIGHT" : "DARK";
+        if (it.colorType !== want) { it.colorType = want; ch = true; }
       }
     }
     return ch;
