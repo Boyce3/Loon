@@ -124,16 +124,16 @@ response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com)\/client\.
 
 [Script]
 # 核心 JSON 净化：5 个开关以 Loon 对象参数传给随附的 v18 脚本
-response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?(?:\?|$)/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1835",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Core", timeout=8, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?(?:\?|$)/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1836",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Core", timeout=8, requires_body=true, binary_body_mode=true
 
 # 京东钱包页：去右下角「抽800元」发票抽奖悬浮红包（响应是明文，脚本按内容识别 SUSPENSION_ICON_V3）
-response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/MyWalletS\//i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1835",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Wallet", timeout=8, requires_body=true
+response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/MyWalletS\//i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1836",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Wallet", timeout=8, requires_body=true
 
 # 白条频道页：去「至高可得 24期免息」横幅 +「借款享14天免息」专属补贴（脚本按 goodGiftAreaVo 结构识别）
-response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/legogw\/newh5\/m\/getBtForH5\?/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1835",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Baitiao", timeout=8, requires_body=true
+response if ${url} ~= /^https?:\/\/ms\.jr\.jd\.com\/gw2\/generic\/legogw\/newh5\/m\/getBtForH5\?/i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1836",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-Baitiao", timeout=8, requires_body=true
 
 # 收藏页右下角「AI省钱」悬浮图标 / 关注「店铺」页右下角红色「1分试」悬浮图标：活动 H5 SSR 页 floorList / floatLayerList 下发，脚本按 picWords / floatLayer 剪掉对应楼层
-response if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/(?:3DNQ5L4CdX3wSLa8ZdzjNM11eapj|2WUEUPEgJ6bMgeW6CatRVTViJ9xU)\//i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1835",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-AISave", timeout=8, requires_body=true
+response if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/(?:3DNQ5L4CdX3wSLa8ZdzjNM11eapj|2WUEUPEgJ6bMgeW6CatRVTViJ9xU)\//i then script("https://raw.githubusercontent.com/Boyce3/Loon/refs/heads/main/js/blockads_jd.js?v=1836",{${keep_tejia}, ${keep_new}, ${keep_wallet}, ${keep_plus}, ${keep_behavior}}) with tag="JDPure-AISave", timeout=8, requires_body=true
 
 [Mitm]
 hostname = api.m.jd.com, api-ai.jd.com, color.jddj.com, ms.jr.jd.com, pro.m.jd.com, storage.jd.com, storage.360buyimg.com, mars.jd.com, sh.jd.com, ccc-x.jd.com, uranus.jd.com, perf.m.jd.com, ex.m.jd.com, cactus.jd.com, h5speed.m.jd.com, cltm.jd.com, anti-sdk-report.m.jd.com, dsap.jd.com, mllog.jd.com, policy.jd.com, sgm-w.jd.com, sgm-taihang.jd.com, sgm-himalayas.jd.com, jdqd.jd.com
