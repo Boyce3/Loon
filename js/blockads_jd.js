@@ -23,6 +23,7 @@
 //      v18.39：「我的」页钱包开关对应整块钱包区（新版为三合一楼层 threeInOneFloor_v26：钱包 + 京东服务 + 互动游戏，原 v18.38 只剔钱包列不对），关闭时整层隐藏；足迹/收藏/关注栏新版楼层名为 behaviorFloor / behaviorFloor_v26 / jdmine_behavior_move（tnData.behaviorList 含 liulanjilu/shangpinguanzhu/dianpuguanzhu），「保留[足迹]」打开时这些楼层一并放行（之前只放行 actionTNFloor，新版被 DROP 误删，v18.38 误判为京东不再下发）；
 //      v18.36：底栏「东东」AI 图标相关改动全部移除（readCustomSurfaceList 不再处理，底栏/悬浮球恢复客户端原样，AI 入口由京东 App 自带设置关闭）；「我的」页资产卡旧模板替换（v18.34/v18.35）保留；
 //      v18.40：去掉「我的」页顶部红色换肤背景 —— readCustomSurfaceList 的 modeMap.normal.head 里 pageCode=MYJD_TOP_BGIMAGE（红底「福」字渐变顶图）与 MYJD 的 imageUrl/imageUrlMd5 清空、colorType 置 DARK；personinfoBusiness 的 userInfoFloor_v26.headStyleConfig.textStyle.scope.light 由 #FFFFFF 改 #1A1A1A（头部白底深字，图标同步描深色）；其它页面皮肤与底部导航不动；
+//      v18.41：去掉商品详情主图左下角「东东」狗头入口 —— wareBusiness 的 imageInfo.mainPicAigcInfo（{aigcType:"2", tag:"DONG_DONG"}）整段剪掉；mainAiHighlight 的 mainPicAigc 置空（aigcType "0"、ddIcon/ddUrl 清空、isShrinkAnimated "0"）；
 // v17：新增开关「我的页保留钱包」（默认关）：打开后京东「我的」的钱包栏（白条 / 金条 / 银行卡 / 钱包）和京东外卖「我的」的钱包楼层原样保留
 // v16：京东外卖 App 首页顶部「钓个外卖」横条和「超级补贴」恢复原样（v15 的空楼层占位会多出一条白条），京东 App 秒送页照旧去掉
 // v15：修京东外卖 App 首页第一家店被筛选栏盖住（外卖首页顶部楼层删空后 App 排版算错，现在留一个内容为空的楼层占位）
@@ -161,6 +162,8 @@ function jdpure() {
   if (fid === "wareBusiness") {
     let cut = cutKey(body, "BottomTipBar");
     cut = cutKey(cut, "markerCollect");
+    // v18.41：商品主图左下角「东东」狗头入口的触发标记 imageInfo.mainPicAigcInfo（{aigcType:"2", tag:"DONG_DONG"}），整段剪掉
+    cut = cutKey(cut, "mainPicAigcInfo");
     cut = cut.replace(/"aigcFloorId"\s*:\s*"[^"]*"/g, '"aigcFloorId":""');
     cut = cut.replace(/"aigcFlag(V2)?"\s*:\s*true/g, (mm) => mm.replace(/true$/, "false"));
     return $done(cut === body ? {} : { body: cut });
@@ -185,7 +188,8 @@ function jdpure() {
     hours_feeds_page: /CMS_Banner|Retail_Hot_Products/,
     queryFloorDetailInfo: /async_recommendRepurchaseFloor|不满意？为您精心挑选/,
     querySimilarProducts: /"showList"|"productInfoList"|"wareInfoList"/,
-    readCustomSurfaceList: /MYJD_TOP_BGIMAGE|"pageCode":"MYJD"/
+    readCustomSurfaceList: /MYJD_TOP_BGIMAGE|"pageCode":"MYJD"/,
+    mainAiHighlight: /"mainPicAigc"/
   };
   const need = NEED[fid] || (/^hours_feeds_\d+$/.test(fid) ? /Operation_Tags|HotProductFloor|CMS_Banner|Retail_Hot_Products|"floorStyle":"?92\b/ : null);
   if (need && !need.test(body)) return $done({});
@@ -429,6 +433,7 @@ function jdpure() {
       qryAppBabelFloors: babelFloors, queryUpgradeMultiTab: babelTabs, welcomeHome,
       payFinish: payFinish, getPayFinish: payFinish, myOrderInfo, deliverLayer, orderTrackBusiness: deliverLayer, obtainBffGrowingInfo: orderGrowing,
       personinfoBusiness: personinfo, myjdSetBusiness: myjdSet, readCustomSurfaceList: surfaceSkin, jdDiscoveryFloorWithList: discovery, videoHb_newCustomerHbLayer: newCustomerHb,
+      mainAiHighlight,
       hotSearchTerms, queryWechatDomainActivity_jsf: shareBubble, hours_home: hoursHome, hours_feeds_page: hoursFeedsPage, wmHome, getTabHomeInfo: tabHomeInfo, queryFloorDataForColor: floorDataForColor,
       sku_interp_title: aiInterp, sku_interp_attrs: aiInterp,
       getBtForH5: btForH5, newPurchaseWareCheck: noOftenBuy, searchMiddle,
@@ -1067,6 +1072,22 @@ function orderGrowing(obj) {
         if (it.colorType !== want) { it.colorType = want; ch = true; }
       }
     }
+    return ch;
+  }
+
+  // v18.41：商品详情主图左下角「东东」狗头入口（白色狗头 + 紫色「东东」角标，贴在主图左下角）：
+  //   展示由 wareBusiness 的 imageInfo.mainPicAigcInfo（{aigcType:"2", tag:"DONG_DONG"}）触发（见上面 wareBusiness 分支整段剪掉），
+  //   图标和跳转由 mainAiHighlight 的 mainPicAigc 提供（ddIcon=东东狗头图，ddUrl 跳东东 AI 聊天页 pageName=dongdong，isShrinkAnimated）。
+  //   这里把 mainPicAigc 置空（aigcType "0"、ddIcon/ddUrl 清空、isShrinkAnimated "0"），保留对象本身不删字段，
+  //   避免客户端拿不到字段时回退默认东东图标（和底栏 aiJoy 删空会回退内置模板是同一个坑）；skuId / imgUrl 原样保留。
+  function mainAiHighlight(obj) {
+    const m = obj && obj.mainPicAigc;
+    if (!m || typeof m !== "object") return false;
+    let ch = false;
+    if (m.aigcType !== "0") { m.aigcType = "0"; ch = true; }
+    if (m.ddIcon !== "") { m.ddIcon = ""; ch = true; }
+    if (m.ddUrl !== "") { m.ddUrl = ""; ch = true; }
+    if ("isShrinkAnimated" in m && m.isShrinkAnimated !== "0") { m.isShrinkAnimated = "0"; ch = true; }
     return ch;
   }
 
