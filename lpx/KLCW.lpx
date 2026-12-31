@@ -1,0 +1,34 @@
+#!name = 酷乐潮玩
+#!desc = 移除广告
+#!system = iOS
+#!loon_version = 3.5.1(978)
+#!date = 2026-12-27
+#!tag = 去广告,酷乐潮玩
+#!icon = https://raw.githubusercontent.com/Boyce3/Icons/main/Mobile/KLCW.png
+
+[Argument]
+hide_home_banner = switch,true,type=boolean,tag=移除首页轮播广告,desc=关闭则保留首页顶部轮播图
+
+[Rule]
+# 广告联盟聚合/竞价/广告接口与素材（纯广告域，不影响 APP 核心功能）
+DOMAIN-SUFFIX,shanghailingye.cn,REJECT
+DOMAIN-SUFFIX,statisticslinks.com,REJECT
+DOMAIN-SUFFIX,buluken.com,REJECT
+DOMAIN,mi.gdt.qq.com,REJECT
+DOMAIN-SUFFIX,ugdtimg.com,REJECT
+DOMAIN,p66-ad.adkwai.com,REJECT
+DOMAIN,open.e.kuaishou.com,REJECT
+DOMAIN,open.e.kuaishou.cn,REJECT
+DOMAIN-SUFFIX,sigmob.cn,REJECT
+
+[Rewrite]
+# 复写层（核心）：清空开屏/首页弹窗广告(app首页弹窗, 800013)、右下角吸顶图(800019)，
+# 并移除打开APP后延迟弹出的"爆屏广告"组件 (ad_type=1, widgets_title=爆屏广告)
+# 两条 jq 用 | 串联保证顺序执行；只改广告结构，其它 /r 业务接口原样放行
+response if ${url} ~= /^https:\/\/klwg\.klcw\.net\.cn\/r$/ && ${response.status} == 200 then response.json.jq(`if type == "object" then (if (.data | type) == "array" then .data |= map(if type == "object" then select(.advertisement_name == null and ((.advertisement_user_code // "") | contains("800013") | not) and ((.advertisement_user_code // "") | contains("800019") | not)) else . end) else . end) else . end`) | response.json.jq(`if type == "object" then (if (.instance | type) == "object" then (if (.instance.data | type) == "array" then (.instance.data |= map(if type == "object" then select(((.widgets_title // "") | contains("爆屏") | not) and (((.widgets_data_params // "") | contains("app爆屏页")) | not)) else . end) | if (.instance.data | length) == 0 then .instance.enabled = false | .instance.tmpl_status = 0 else . end) else . end) else . end) else . end`)
+
+# 首页顶部轮播广告（由 hide_home_banner 开关控制）
+response if ${hide_home_banner} == true && ${url} ~= /^https:\/\/klwg\.klcw\.net\.cn\/r$/ && ${response.status} == 200 then response.json.jq(`if type == "object" then (if (.instance | type) == "object" then (if (.instance.data | type) == "array" then .instance.data |= map(if type == "object" then select(((.widgets_title // "") != "轮播图") or (((.widgets_data_params // "") | contains("首页banner")) | not)) else . end) else . end) else . end) else . end`)
+
+[Mitm]
+hostname = klwg.klcw.net.cn
