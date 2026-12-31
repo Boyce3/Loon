@@ -20,6 +20,7 @@
 //      订单列表页去「智能筛选」tab（newUserAllOrderList 的 orderTabs 中 functionId=getAiPoweredServiceInfo，v18.33）；
 //      「我的」页资产卡上方白卡位（「新到 280元券」「临期 200元券 距失效还有…」倒计时、「今日必领权益」「至高领66京豆」等轮播）= personinfoBusiness 资产楼层 tnData.equityWhiteCard，v18.34 整项删除；
 //      v18.35：新版资产模板 jdmine_equityFloor_v26 把顶栏写死（equity_box 上边距固定 54tp、equity_top 无显示条件），数据删光照样留一块白和一个「>」箭头 ⇒ 资产楼层改用京东旧版模板 jdmine_simpleAssetsTN_new@15.34.0（没有顶栏，数据字段同新版，md5 7ca7d7d519068771032dafb71b78944f 已核对）；
+//      v18.38：「我的」页新版「三合一」楼层 threeInOneFloor_v26 把 钱包/京东服务/互动游戏 三列并进 tnData.nodes（钱包列 = type "3" / headInfo.functionId "panelWallet" / 带 walletList，不再是 tnData.walletList），「保留[钱包]」关闭时按节点剔除钱包列；当前京东版本已不再下发 足迹/收藏/关注 楼层（actionTNFloor/behaviorList），「保留[足迹]」开关仅对旧版响应生效；
 //      v18.36：底栏「东东」AI 图标相关改动全部移除（readCustomSurfaceList 不再处理，底栏/悬浮球恢复客户端原样，AI 入口由京东 App 自带设置关闭）；「我的」页资产卡旧模板替换（v18.34/v18.35）保留；
 // v17：新增开关「我的页保留钱包」（默认关）：打开后京东「我的」的钱包栏（白条 / 金条 / 银行卡 / 钱包）和京东外卖「我的」的钱包楼层原样保留
 // v16：京东外卖 App 首页顶部「钓个外卖」横条和「超级补贴」恢复原样（v15 的空楼层占位会多出一条白条），京东 App 秒送页照旧去掉
@@ -954,6 +955,7 @@ function orderGrowing(obj) {
         const mid = String(f.mId || ""), rid = String(f.refId || "");
         if (DROP.has(mid) || DROP.has(rid)) { ch = true; continue; }
         const d = f.data;
+        let dropFloor = false;
         if (d && typeof d === "object") {
           if (del(d, POP)) ch = true;
           if (Array.isArray(d.commonTips) && d.commonTips.length) { d.commonTips = []; ch = true; }
@@ -964,6 +966,18 @@ function orderGrowing(obj) {
             if (del(td, TN)) ch = true;
             // v11：资产栏里的「秒送」券入口
             if (filt(td, "equityList", (q) => !(q && q.functionId === "couponMiaoSong"))) ch = true;
+            // v18.38：新版「三合一」楼层 threeInOneFloor_v26 把 钱包 / 京东服务 / 互动游戏 三列合并进同一层的 tnData.nodes：
+            //   钱包列 = type "3" / headInfo.functionId "panelWallet" / 带 walletList（白条/金条/京东理财都挂在节点里，不再有 tnData.walletList），
+            //   原 TN.push("walletList") 删不到它，导致「保留[钱包]」关闭时钱包照样显示。
+            //   这里按节点剔除整列钱包（其余列保留）；若节点被剔空则连整层一起丢掉。
+            if (!args.keep_wallet && Array.isArray(td.nodes) && td.nodes.length) {
+              const before = td.nodes.length;
+              td.nodes = td.nodes.filter((n) => !(n && (String(n.type || "") === "3" || (n.headInfo && n.headInfo.functionId === "panelWallet") || Array.isArray(n.walletList))));
+              if (td.nodes.length !== before) {
+                ch = true;
+                if (!td.nodes.length) dropFloor = true;
+              }
+            }
           }
           // v18.35：资产楼层换回京东旧版模板。新版 jdmine_equityFloor_v26 把顶栏写死（equity_box 上边距固定 54tp、equity_top 无显示条件），
           //   equityWhiteCard 删光也会留一块白和一个「>」小尖头（模板资源 right_title_arrow_1.png）；旧版 jdmine_simpleAssetsTN_new@15.34.0
@@ -984,6 +998,7 @@ function orderGrowing(obj) {
           const nav = d.topNavigationBar;
           if (nav && Array.isArray(nav.settingInfos)) for (const s of nav.settingInfos) if (s && s.redDot && s.redDot.bubbleText) { delete s.redDot; ch = true; }
         }
+        if (dropFloor) { ch = true; continue; }
         out.push(f);
       }
       return out;
