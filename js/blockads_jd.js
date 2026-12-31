@@ -20,7 +20,7 @@
 //      订单列表页去「智能筛选」tab（newUserAllOrderList 的 orderTabs 中 functionId=getAiPoweredServiceInfo，v18.33）；
 //      「我的」页资产卡上方白卡位（「新到 280元券」「临期 200元券 距失效还有…」倒计时、「今日必领权益」「至高领66京豆」等轮播）= personinfoBusiness 资产楼层 tnData.equityWhiteCard，v18.34 整项删除；
 //      v18.35：新版资产模板 jdmine_equityFloor_v26 把顶栏写死（equity_box 上边距固定 54tp、equity_top 无显示条件），数据删光照样留一块白和一个「>」箭头 ⇒ 资产楼层改用京东旧版模板 jdmine_simpleAssetsTN_new@15.34.0（没有顶栏，数据字段同新版，md5 7ca7d7d519068771032dafb71b78944f 已核对）；
-//      v18.38：「我的」页新版「三合一」楼层 threeInOneFloor_v26 把 钱包/京东服务/互动游戏 三列并进 tnData.nodes（钱包列 = type "3" / headInfo.functionId "panelWallet" / 带 walletList，不再是 tnData.walletList），「保留[钱包]」关闭时按节点剔除钱包列；当前京东版本已不再下发 足迹/收藏/关注 楼层（actionTNFloor/behaviorList），「保留[足迹]」开关仅对旧版响应生效；
+//      v18.39：「我的」页钱包开关对应整块钱包区（新版为三合一楼层 threeInOneFloor_v26：钱包 + 京东服务 + 互动游戏，原 v18.38 只剔钱包列不对），关闭时整层隐藏；足迹/收藏/关注栏新版楼层名为 behaviorFloor / behaviorFloor_v26 / jdmine_behavior_move（tnData.behaviorList 含 liulanjilu/shangpinguanzhu/dianpuguanzhu），「保留[足迹]」打开时这些楼层一并放行（之前只放行 actionTNFloor，新版被 DROP 误删，v18.38 误判为京东不再下发）；
 //      v18.36：底栏「东东」AI 图标相关改动全部移除（readCustomSurfaceList 不再处理，底栏/悬浮球恢复客户端原样，AI 入口由京东 App 自带设置关闭）；「我的」页资产卡旧模板替换（v18.34/v18.35）保留；
 // v17：新增开关「我的页保留钱包」（默认关）：打开后京东「我的」的钱包栏（白条 / 金条 / 银行卡 / 钱包）和京东外卖「我的」的钱包楼层原样保留
 // v16：京东外卖 App 首页顶部「钓个外卖」横条和「超级补贴」恢复原样（v15 的空楼层占位会多出一条白条），京东 App 秒送页照旧去掉
@@ -926,12 +926,30 @@ function orderGrowing(obj) {
     //   simpleCardFloorTN      = 钱包/服务(game)
     //   simpleAssetsFloorTN    = 资产(优惠券/京豆/红包)，cardListStatic 里夹着「抽奖开红包」横幅
     const DROP = new Set(["bigSaleFloor", "conciseBigSaleFloor", "conciseBigSaleTNFloor", "conciseBigSaleFloorTNLarge", "newBigSaleFloor", "newBigSaleFloorTN", "behaviorFloor", "behaviorFloor_v26", "jdmine_behavior_move", "buyOften", "newAttentionCard", "newStyleAttentionCard", "wmAttentionTN", "elder_attention", "newsFloor", "noticeFloor", "plusFloor", "recommendfloor", "recommendFloor", "recommendFloorTN", "iconToolFloor", "joyFloor", "gameFloor", "loanFloor", "financeFloor", "actionTNFloor", "simpleCardFloorTN"]);
-    // 钱包开关：保留 simpleCardFloorTN
+    // v18.39：钱包开关 = 「我的」页钱包整块（新版是三合一楼层 threeInOneFloor_v26：钱包列 + 京东服务 + 互动游戏）——
+    //   关闭时整层隐藏，打开时整块原样保留；判定按 refId/mId 名单或 tnConfig.templateId/url 命中 threeInOneFloor/simpleCardFloor/walletFloor
+    //   （对齐上游 JDPure v31 的 WALLET_FLOORS / WALLET_TPL_RE），老版 simpleCardFloorTN 同样适用。
+    const WALLET_FLOORS = new Set(["simpleCardFloorTN", "simpleCardFloor_v26", "threeInOneFloor", "threeInOneFloor_v26", "jdmine_threeInOneFloor_v26", "newWalletIdFloor", "walletFloor", "walletFloor_v26"]);
+    const WALLET_TPL_RE = /(?:threeInOneFloor|simpleCardFloor|walletFloor)/i;
+    const isWalletFloor = (f) => {
+      const mid = String(f.mId || ""), rid = String(f.refId || "");
+      if (WALLET_FLOORS.has(mid) || WALLET_FLOORS.has(rid)) return true;
+      const tc = (f.data && f.data.tnConfig) || f.tnConfig;
+      if (tc && typeof tc === "object" && (WALLET_TPL_RE.test(String(tc.templateId || "")) || WALLET_TPL_RE.test(String(tc.url || "")))) return true;
+      return false;
+    };
     if (args.keep_wallet) DROP.delete("simpleCardFloorTN");
     // PLUS 开关：保留 plusFloor（老版）；新版的 PLUS 横幅在 conciseUserInfoFloorTN 的 tnData 里，见下方 TN 处理
     if (args.keep_plus) DROP.delete("plusFloor");
-    // 足迹开关：保留 actionTNFloor（新版足迹栏在这一层的 tnData.behaviorList 里）
-    if (args.keep_behavior) DROP.delete("actionTNFloor");
+    // 足迹开关：保留「足迹/收藏/关注」栏。老版楼层叫 actionTNFloor，新版叫 behaviorFloor / behaviorFloor_v26 / jdmine_behavior_move，
+    //   数据都在 tnData.behaviorList（functionId = liulanjilu 浏览记录 / shangpinguanzhu 商品关注 / dianpuguanzhu 店铺关注）。
+    //   v18.37 之前只放行 actionTNFloor，新版这几个名字一直留在 DROP 里 → 开了开关足迹栏照样被删（v18.38 说「京东不再下发」是错的）。
+    const ACT_FIDS = new Set(["liulanjilu", "shangpinguanzhu", "dianpuguanzhu"]);
+    const isActRow = (f) => {
+      const t = f && f.data && f.data.tnData;
+      return !!t && Array.isArray(t.behaviorList) && t.behaviorList.some((b) => b && ACT_FIDS.has(String(b.functionId || "")));
+    };
+    if (args.keep_behavior) for (const k of ["actionTNFloor", "behaviorFloor", "behaviorFloor_v26", "jdmine_behavior_move"]) DROP.delete(k);
 
     const POP = ["commonPopup", "commonPopup_dynamic", "floatLayer", "equityTips", "equityWindows", "equityFloatLayer", "page_tips", "page_windows", "vpage_windows", "freqCardInfoList", "lottieFatigue", "lottieFatigueInfo", "sidebarXview", "dialogXview", "tipsXview", "newPlusBlackCard", "plusBlackCard", "studentCard", "titleBarIconBubble", "titleBarIconBubbleHeadGp", "serviceStripInfo"];
     // tnData 里默认清掉的键：
@@ -953,9 +971,12 @@ function orderGrowing(obj) {
       for (const f of floors) {
         if (!f || typeof f !== "object") continue;
         const mid = String(f.mId || ""), rid = String(f.refId || "");
-        if (DROP.has(mid) || DROP.has(rid)) { ch = true; continue; }
+        // 足迹开关打开时：只要这层是带 behaviorList（浏览记录/商品关注/店铺关注）的足迹栏，不管楼层名叫什么都放行
+        const keepAct = !!args.keep_behavior && isActRow(f);
+        if (!keepAct && (DROP.has(mid) || DROP.has(rid))) { ch = true; continue; }
+        // 钱包开关关闭时：整个钱包块（新版三合一 threeInOneFloor_v26 整层）隐藏
+        if (!args.keep_wallet && isWalletFloor(f)) { ch = true; continue; }
         const d = f.data;
-        let dropFloor = false;
         if (d && typeof d === "object") {
           if (del(d, POP)) ch = true;
           if (Array.isArray(d.commonTips) && d.commonTips.length) { d.commonTips = []; ch = true; }
@@ -966,18 +987,6 @@ function orderGrowing(obj) {
             if (del(td, TN)) ch = true;
             // v11：资产栏里的「秒送」券入口
             if (filt(td, "equityList", (q) => !(q && q.functionId === "couponMiaoSong"))) ch = true;
-            // v18.38：新版「三合一」楼层 threeInOneFloor_v26 把 钱包 / 京东服务 / 互动游戏 三列合并进同一层的 tnData.nodes：
-            //   钱包列 = type "3" / headInfo.functionId "panelWallet" / 带 walletList（白条/金条/京东理财都挂在节点里，不再有 tnData.walletList），
-            //   原 TN.push("walletList") 删不到它，导致「保留[钱包]」关闭时钱包照样显示。
-            //   这里按节点剔除整列钱包（其余列保留）；若节点被剔空则连整层一起丢掉。
-            if (!args.keep_wallet && Array.isArray(td.nodes) && td.nodes.length) {
-              const before = td.nodes.length;
-              td.nodes = td.nodes.filter((n) => !(n && (String(n.type || "") === "3" || (n.headInfo && n.headInfo.functionId === "panelWallet") || Array.isArray(n.walletList))));
-              if (td.nodes.length !== before) {
-                ch = true;
-                if (!td.nodes.length) dropFloor = true;
-              }
-            }
           }
           // v18.35：资产楼层换回京东旧版模板。新版 jdmine_equityFloor_v26 把顶栏写死（equity_box 上边距固定 54tp、equity_top 无显示条件），
           //   equityWhiteCard 删光也会留一块白和一个「>」小尖头（模板资源 right_title_arrow_1.png）；旧版 jdmine_simpleAssetsTN_new@15.34.0
@@ -998,7 +1007,6 @@ function orderGrowing(obj) {
           const nav = d.topNavigationBar;
           if (nav && Array.isArray(nav.settingInfos)) for (const s of nav.settingInfos) if (s && s.redDot && s.redDot.bubbleText) { delete s.redDot; ch = true; }
         }
-        if (dropFloor) { ch = true; continue; }
         out.push(f);
       }
       return out;
